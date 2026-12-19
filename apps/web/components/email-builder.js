@@ -49,23 +49,30 @@ const DEFAULT_BLOCKS = [
 ];
 
 export function generateHtml(blocks) {
-  const esc = (s) =>
+  const escText = (s) =>
     String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const escAttr = (s) =>
+    String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   const body = blocks
     .map((b) => {
       switch (b.type) {
         case "header":
-          return `<h1 style="font-size:28px;margin:8px 0 4px;color:#17161f">${esc(b.text)}</h1>`;
+          return `<h1 style="font-size:28px;margin:8px 0 4px;color:#17161f">${escText(b.text)}</h1>`;
         case "text":
-          return `<p style="font-size:15px;line-height:1.65;color:#4a4857;margin:10px 0">${esc(b.text)}</p>`;
+          return `<p style="font-size:15px;line-height:1.65;color:#4a4857;margin:10px 0">${escText(b.text)}</p>`;
         case "image":
-          return `<img src="${esc(b.src)}" alt="${esc(b.alt)}" width="560" style="display:block;width:100%;max-width:560px;border-radius:12px;margin:14px 0" />`;
+          return `<img src="${escAttr(b.src)}" alt="${escAttr(b.alt)}" width="560" style="display:block;width:100%;max-width:560px;border-radius:12px;margin:14px 0" />`;
         case "button":
-          return `<p style="margin:18px 0"><a href="${esc(b.href)}" style="display:inline-block;background:${GRAD};color:#fff;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700">${esc(b.text)}</a></p>`;
+          return `<p style="margin:18px 0"><a href="${escAttr(b.href)}" style="display:inline-block;background:${GRAD};color:#fff;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700">${escText(b.text)}</a></p>`;
         case "divider":
           return `<hr style="border:none;border-top:1px solid #ececf3;margin:20px 0" />`;
         case "footer":
-          return `<p style="font-size:12px;color:#8b899b;text-align:center;margin-top:24px">${esc(b.text)}</p>`;
+          return `<p style="font-size:12px;color:#8b899b;text-align:center;margin-top:24px">${escText(b.text)}</p>`;
         default:
           return "";
       }
