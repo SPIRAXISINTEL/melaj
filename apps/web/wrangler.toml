@@ -18,7 +18,7 @@
 # from Workers — point them at your VPS docker-compose endpoints.
 # ============================================================
 name = "melaj"
-compatibility_date = "2025-06-01"
+compatibility_date = "2026-12-19"
 compatibility_flags = ["nodejs_compat"]
 main = ".open-next/worker.js"
 
@@ -41,7 +41,9 @@ bucket_name = "melaj-assets"
 DB_DRIVER = "d1"
 QUEUE_MODE = "inline"
 TRACK_CLICKS = "true"
-# PUBLIC_BASE_URL = "https://melaj.example.com"   # set after the custom domain
+# MUST live here: wrangler deploy REPLACES the Worker's plain vars with this
+# list (secrets survive, plain vars don't) — dropping it breaks tracking links.
+PUBLIC_BASE_URL = "https://melaj.ondmatech.workers.dev"
 # REACHER_URL = "https://vps.example.com:8080"    # optional — VPS/containers
 # RSPAMD_URL = "https://vps.example.com:11334"    # optional
 # SPAMASSASSIN_URL = "https://vps.example.com:783" # optional
