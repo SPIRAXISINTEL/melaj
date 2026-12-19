@@ -21,7 +21,23 @@ export async function sendViaSmtp({ to, subject, html, text, from, fromName }) {
     };
   }
 
-  const { default: nodemailer } = await import("nodemailer");
+  // nodemailer stays OUT of the Cloudflare bundle: the specifier is a variable
+  // (bundlers can't resolve it), so on Workers the import fails and we fall
+  // back to a simulated result — real SMTP only exists on Node/Docker.
+  let nodemailer;
+  try {
+    // .join() is a RUNTIME call — bundlers (esbuild folds "a"+"b" literals!)
+    // cannot resolve the specifier, so nodemailer stays out of the Worker.
+    const name = ["nod", "emailer"].join("");
+    const mod = await import(/* webpackIgnore: true */ name);
+    nodemailer = mod.default;
+  } catch {
+    return {
+      accepted: [],
+      placement: "unknown",
+      note: "SMTP transport unavailable on this runtime — simulated send",
+    };
+  }
   const transport = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT || 587),

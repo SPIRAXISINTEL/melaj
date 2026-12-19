@@ -28,12 +28,13 @@ export async function POST(request) {
     return NextResponse.json({ error: "An account with this email already exists" }, { status: 409 });
 
   const salt = createSalt();
+  const hash = await hashPassword(password, salt);
   const info = await db.insert(
     "INSERT INTO users (email, name, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?)",
-    [email, name, hashPassword(password, salt), salt, isoNow()]
+    [email, name, hash, salt, isoNow()]
   );
 
   const res = NextResponse.json({ ok: true, user: { id: info.lastInsertRowid, email, name } });
-  res.cookies.set(SESSION_COOKIE, signSession(info.lastInsertRowid), sessionCookieOptions());
+  res.cookies.set(SESSION_COOKIE, await signSession(info.lastInsertRowid), sessionCookieOptions());
   return res;
 }

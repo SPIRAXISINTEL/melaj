@@ -1,14 +1,87 @@
 /* DNS engine — SPF / DKIM / DMARC / BIMI / MX + DNSBL lookups.
-   Always real (Node dns), never throws: every lookup degrades to {found:false}. */
+ *
+ * Portable across runtimes:
+ *   1. node:dns        — tried first (fast, local) on Node/Docker
+ *   2. DNS-over-HTTPS  — automatic fallback via cloudflare-dns.com; this is the
+ *                        ONLY option on Cloudflare Workers (no UDP DNS there),
+ *                        and it needs no permissions or config.
+ *
+ * Never throws: every lookup degrades to [] / {found:false}.
+ */
 
-import dns from "dns/promises";
+const DOH_URL = "https://cloudflare-dns.com/dns-query";
+const DOH_TYPE_NUM = { A: 1, MX: 15, TXT: 16 };
+
+/** node:dns → array of records, or null when unavailable/failed (Workers). */
+async function viaNodeDns(type, name) {
+  try {
+    const mod = await import("dns/promises");
+    const dns = mod.default || mod;
+    if (type === "TXT") {
+      const recs = (await dns.resolveTxt(name)) || [];
+      return recs.map((chunks) => (Array.isArray(chunks) ? chunks.join("") : chunks));
+    }
+    if (type === "MX") return (await dns.resolveMx(name)) || [];
+    if (type === "A") return (await dns.resolve4(name)) || [];
+    return null;
+  } catch {
+    return null; // module missing (Workers) or lookup failed → try DoH
+  }
+}
+
+/** Parse a TXT string from the DoH JSON API: '"part1" "part2"' → concatenated chunks. */
+function parseTxtData(data) {
+  const s = String(data || "");
+  const chunks = s.match(/"([^"]*)"/g);
+  if (chunks) return chunks.map((c) => c.slice(1, -1)).join("");
+  return s.replace(/"/g, "");
+}
+
+/** DNS-over-HTTPS (RFC 8484 via JSON API) → array, or null on transport failure. */
+async function viaDoH(type, name) {
+  try {
+    const res = await fetch(
+      `${DOH_URL}?name=${encodeURIComponent(name)}&type=${type}`,
+      { headers: { accept: "application/dns-json" } }
+    );
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (json.Status !== 0 || !Array.isArray(json.Answer)) return [];
+    const answers = json.Answer.filter((a) => a.type === DOH_TYPE_NUM[type]);
+    if (type === "TXT") return answers.map((a) => parseTxtData(a.data));
+    if (type === "MX") {
+      return answers.map((a) => {
+        const [prio, host] = String(a.data || "").trim().split(/\s+/);
+        return {
+          priority: Number(prio) || 0,
+          exchange: String(host || "").replace(/\.$/, "").toLowerCase(),
+        };
+      });
+    }
+    if (type === "A") return answers.map((a) => String(a.data));
+    return [];
+  } catch {
+    return null;
+  }
+}
+
+/** Type-aware lookup with node:dns → DoH fallback. Always an array. */
+export async function lookup(type, name) {
+  const viaNode = await viaNodeDns(type, name);
+  if (viaNode !== null) return viaNode;
+  const viaProxy = await viaDoH(type, name);
+  return viaProxy === null ? [] : viaProxy;
+}
+
+export const lookupTxt = (name) => lookup("TXT", name);
+export const lookupMx = (name) => lookup("MX", name);
+export const lookupA = (name) => lookup("A", name);
 
 const DKIM_SELECTORS = ["melaj", "google", "selector1", "selector2", "k1", "default", "s1", "s2", "mail"];
 
 async function txt(name) {
   try {
-    const recs = (await dns.resolveTxt(name)) || [];
-    return recs.map((chunks) => (Array.isArray(chunks) ? chunks.join("") : chunks));
+    return await lookupTxt(name);
   } catch {
     return [];
   }
@@ -50,7 +123,7 @@ export async function checkDns(domain, opts = {}) {
   const issues = [];
 
   const [mxRecs, spfTxts, dmarcTxts, bimiTxts] = await Promise.all([
-    dns.resolveMx(d).catch(() => []),
+    lookupMx(d).catch(() => []),
     txt(d),
     txt(`_dmarc.${d}`),
     txt(`default._bimi.${d}`),
@@ -90,9 +163,11 @@ export async function checkDns(domain, opts = {}) {
     dnsbl = { checked: true, listed: false, zones, hits: [] };
     for (const zone of zones) {
       try {
-        await timeout(dns.resolve4(`${reversed}.${zone}`), 2500);
-        dnsbl.listed = true;
-        dnsbl.hits.push(zone);
+        const hit = await timeout(lookupA(`${reversed}.${zone}`), 2500);
+        if (hit.length) {
+          dnsbl.listed = true;
+          dnsbl.hits.push(zone);
+        }
       } catch {
         /* not listed (or lookup blocked) */
       }

@@ -16,19 +16,36 @@ import { createPostgresDriver } from "./drivers/postgres.js";
 
 const g = globalThis;
 
-/** Try to grab the D1 binding on Cloudflare (OpenNext injects context). */
-async function findD1Binding() {
-  if (isD1Binding(g.__MELAJ_D1)) return g.__MELAJ_D1;
+/** Cloudflare Worker env (vars + bindings) — null off-Workers. Cached. */
+export async function getCloudflareEnv() {
+  if (g.__MELAJ_ENV) return g.__MELAJ_ENV; // only cache success — a premature
+  let env = null;                          // call must not poison the isolate
   try {
     const mod = await import("@opennextjs/cloudflare");
     if (typeof mod.getCloudflareContext === "function") {
       const ctx = await mod.getCloudflareContext();
-      const binding = ctx?.env?.DB || ctx?.env?.MELAJ_DB;
-      if (isD1Binding(binding)) return binding;
+      env = ctx?.env || null;
     }
   } catch {
     /* not on Cloudflare / package absent — fine */
   }
+  if (env) g.__MELAJ_ENV = env;
+  // Expose wrangler [vars] through process.env so plain process.env.X reads
+  // (engines, auth, tracking) work identically on Workers and Node.
+  if (env) {
+    for (const [k, v] of Object.entries(env)) {
+      if (typeof v === "string" && process.env[k] === undefined) process.env[k] = v;
+    }
+  }
+  return env;
+}
+
+/** Try to grab the D1 binding on Cloudflare (OpenNext injects context). */
+async function findD1Binding() {
+  if (isD1Binding(g.__MELAJ_D1)) return g.__MELAJ_D1;
+  const env = await getCloudflareEnv();
+  const binding = env?.DB || env?.MELAJ_DB;
+  if (isD1Binding(binding)) return binding;
   if (isD1Binding(process.env.DB)) return process.env.DB;
   return null;
 }

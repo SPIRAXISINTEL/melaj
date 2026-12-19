@@ -8,8 +8,7 @@
  * invalid → invalid, unknown → unknown.
  */
 
-import dns from "dns/promises";
-import net from "net";
+import { lookupMx, lookupA } from "./dns.js";
 import { ROLE_ACCOUNTS, DISPOSABLE_DOMAINS } from "./lists.js";
 
 const SYNTAX_RE = /^[^\s@,;:<>()\[\]\\"]+@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i;
@@ -24,10 +23,24 @@ function timeout(promise, ms) {
   ]);
 }
 
-/** SMTP RCPT TO probe against the domain's MX (best-effort, never throws). */
-function smtpProbe(mxHost, email, from, ms) {
+/** SMTP RCPT TO probe against the domain's MX (best-effort, never throws).
+ *  node:net is imported lazily — Cloudflare Workers has no outbound sockets,
+ *  so there we return an unreachable result and the caller degrades gracefully. */
+async function smtpProbe(mxHost, email, from, ms) {
+  let net;
+  try {
+    net = (await import("net")).default;
+  } catch {
+    return { can_connect: false, code: 0, reason: "SMTP sockets unavailable on this runtime" };
+  }
   return new Promise((resolve) => {
-    const socket = net.connect({ host: mxHost, port: 25 });
+    let socket;
+    try {
+      socket = net.connect({ host: mxHost, port: 25 });
+    } catch (e) {
+      resolve({ can_connect: false, code: 0, reason: String(e?.message || e) });
+      return;
+    }
     let step = 0;
     let buf = "";
     const done = (result) => {
@@ -160,12 +173,12 @@ export async function verifyEmail(email, opts = {}) {
   /* 4. MX records */
   let mxRecords = [];
   try {
-    mxRecords = (await timeout(dns.resolveMx(domain), 5000)) || [];
+    mxRecords = (await timeout(lookupMx(domain), 5000)) || [];
     mxRecords.sort((a, b) => a.priority - b.priority);
   } catch {
     // RFC fallback: A record acts as implicit MX
     try {
-      const a = await timeout(dns.resolve4(domain), 4000);
+      const a = await timeout(lookupA(domain), 4000);
       mxRecords = a.length ? [{ exchange: domain, priority: 0 }] : [];
     } catch {
       mxRecords = [];

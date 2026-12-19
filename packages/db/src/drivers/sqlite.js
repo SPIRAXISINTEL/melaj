@@ -2,9 +2,15 @@
    Sync API wrapped so the whole layer is uniformly async. */
 
 export async function createSqliteDriver({ path = "data/melaj.db" } = {}) {
-  const { default: Database } = await import("better-sqlite3");
-  const fs = await import("fs");
-  const p = await import("path");
+  // Variable specifiers keep better-sqlite3 (native .node addon) out of the
+  // Cloudflare worker bundle — this driver only ever runs on Node/Docker.
+  // identifiers (not foldable string expressions) → never statically bundled
+  const sqlitePkg = ["better", "-", "sqlite3"].join("");
+  const { default: Database } = await import(/* webpackIgnore: true */ sqlitePkg);
+  const fsName = ["f", "s"].join("");
+  const pathName = ["pa", "th"].join("");
+  const fs = await import(/* webpackIgnore: true */ fsName);
+  const p = await import(/* webpackIgnore: true */ pathName);
   const dir = p.dirname(path);
   fs.mkdirSync(dir, { recursive: true });
 

@@ -94,7 +94,13 @@ async function spamassassinScore(raw) {
   const host = u.hostname;
 
   return new Promise((resolve, reject) => {
-    const sock = net.connect({ host, port });
+    let sock;
+    try {
+      sock = net.connect({ host, port });
+    } catch (e) {
+      reject(e); // no sockets on this runtime (Workers) → caller falls back
+      return;
+    }
     let buf = "";
     const timer = setTimeout(() => {
       sock.destroy();

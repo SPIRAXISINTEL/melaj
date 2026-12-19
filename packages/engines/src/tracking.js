@@ -3,7 +3,10 @@
 export const PIXEL_PATH = "/api/track/open";
 
 function baseUrl() {
-  return (process.env.PUBLIC_BASE_URL || "").replace(/\/$/, "");
+  return (process.env.PUBLIC_BASE_URL || globalThis.__MELAJ_ENV?.PUBLIC_BASE_URL || "").replace(
+    /\/$/,
+    ""
+  );
 }
 
 /** Inject a 1×1 open pixel and wrap http(s) links with the click tracker. */

@@ -1,33 +1,54 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
 import { getDb } from "./db";
+import { getCloudflareEnv } from "@melaj/db";
 import { hashPassword, createSalt, verifyPassword } from "./password";
 
 export { hashPassword, createSalt, verifyPassword };
 
-const SECRET = process.env.MELAJ_SECRET || "melaj-dev-secret-change-in-production";
 export const SESSION_COOKIE = "melaj_session";
 const SESSION_DAYS = 7;
+const DEV_SECRET = "melaj-dev-secret-change-in-production";
 
-function hmac(payload) {
-  return crypto.createHmac("sha256", SECRET).update(payload).digest("hex");
+/* The secret is resolved per call (never cached at module load): on Workers the
+ * wrangler [vars]/secret may only become visible once the request context is up. */
+async function resolveSecret() {
+  if (process.env.MELAJ_SECRET) return process.env.MELAJ_SECRET;
+  try {
+    const env = await getCloudflareEnv();
+    if (env?.MELAJ_SECRET) return env.MELAJ_SECRET;
+  } catch {
+    /* off-Workers */
+  }
+  return DEV_SECRET;
 }
 
-export function signSession(userId) {
+/** constant-time string compare (runtime-portable — no Buffer/timingSafeEqual) */
+function ctEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function hmac(payload) {
+  const secret = await resolveSecret();
+  return crypto.createHmac("sha256", secret).update(payload).digest("hex");
+}
+
+export async function signSession(userId) {
   const exp = Date.now() + SESSION_DAYS * 86400000;
   const payload = `${userId}.${exp}`;
-  return `${payload}.${hmac(payload)}`;
+  return `${payload}.${await hmac(payload)}`;
 }
 
-export function verifySession(token) {
+export async function verifySession(token) {
   if (!token) return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   const [userId, exp, sig] = parts;
-  const expected = hmac(`${userId}.${exp}`);
-  const a = Buffer.from(sig);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  const expected = await hmac(`${userId}.${exp}`);
+  if (!ctEqual(sig, expected)) return null;
   if (Number(exp) < Date.now()) return null;
   return Number(userId);
 }
@@ -35,7 +56,7 @@ export function verifySession(token) {
 export async function getCurrentUser() {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
-  const userId = verifySession(token);
+  const userId = await verifySession(token);
   if (!userId) return null;
   const db = await getDb();
   const user = await db.get(

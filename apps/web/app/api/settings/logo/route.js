@@ -3,6 +3,7 @@ import path from "path";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb, getActiveBrand } from "@/lib/db";
+import { getCloudflareEnv } from "@melaj/db";
 
 const MAX_SIZE = 2 * 1024 * 1024; // 2 MB
 
@@ -33,14 +34,41 @@ export async function POST(request) {
       file.type
     ] || "png";
 
-  const dir = path.join(process.cwd(), "public", "uploads");
-  fs.mkdirSync(dir, { recursive: true });
-  const name = `logo-${Date.now()}.${ext}`;
-  fs.writeFileSync(path.join(dir, name), Buffer.from(await file.arrayBuffer()));
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const name = `logo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  let logoPath;
+
+  /* Storage order:
+   *   Cloudflare (R2 binding present) → R2, served via /api/file/…
+   *   Node / Docker                  → public/uploads on disk
+   *   Neither                        → clear 503 (never a 500 stack trace) */
+  const env = await getCloudflareEnv();
+  if (env?.BUCKET?.put) {
+    await env.BUCKET.put(`uploads/${name}`, bytes, {
+      httpMetadata: { contentType: file.type },
+    });
+    logoPath = `/api/file/uploads/${name}`;
+  } else {
+    try {
+      const dir = path.join(process.cwd(), "public", "uploads");
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, name), bytes);
+      logoPath = `/uploads/${name}`;
+    } catch (e) {
+      return NextResponse.json(
+        {
+          error:
+            "File storage unavailable on this deployment — create the R2 bucket " +
+            "(npx wrangler r2 bucket create melaj-assets) and redeploy.",
+        },
+        { status: 503 }
+      );
+    }
+  }
 
   const brand = await getActiveBrand();
   const db = await getDb();
-  await db.run("UPDATE brands SET logo_path = ? WHERE id = ?", [`/uploads/${name}`, brand.id]);
+  await db.run("UPDATE brands SET logo_path = ? WHERE id = ?", [logoPath, brand.id]);
 
-  return NextResponse.json({ ok: true, path: `/uploads/${name}` });
+  return NextResponse.json({ ok: true, path: logoPath });
 }

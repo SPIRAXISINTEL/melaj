@@ -2,7 +2,9 @@
    Translates "?" placeholders to "$n" and keeps ids as JS numbers. */
 
 export async function createPostgresDriver({ url }) {
-  const { default: pg } = await import("pg");
+  // runtime-joined specifier — pg never enters the Cloudflare worker bundle
+  const pgPkg = ["p", "g"].join("");
+  const { default: pg } = await import(/* webpackIgnore: true */ pgPkg);
   // int8 (bigint) comes back as string by default — normalize to number
   pg.types.setTypeParser(20, (v) => parseInt(v, 10));
 

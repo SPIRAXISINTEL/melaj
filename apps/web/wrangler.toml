@@ -1,33 +1,50 @@
 # ============================================================
 # Melaj on Cloudflare Workers (via @opennextjs/cloudflare)
+#
+# Deploy steps — run from apps/web/ :
+#
+#   0. npx wrangler login
+#   1. D1 already created → database MELAJ (id wired below).
+#      npx wrangler d1 execute MELAJ --remote --file=../../packages/db/schema.sql
+#   2. npx wrangler r2 bucket create melaj-assets     # logo uploads
+#   3. npx wrangler secret put MELAJ_SECRET           # session signing (see README / .dev.vars)
+#   4. npm run deploy        # = opennextjs-cloudflare build && deploy
+#   5. npx wrangler custom-domain add melaj.example.com   # or [[routes]] below
+#
+# The D1 binding is picked up automatically by @melaj/db
+# (getCloudflareContext → env.DB) — no code changes needed.
+# QUEUE_MODE stays "inline" on Workers (serverless); engine URLs
+# (REACHER_URL / RSPAMD_URL / SPAMASSASSIN_URL) must be HTTPS-reachable
+# from Workers — point them at your VPS docker-compose endpoints.
 # ============================================================
 name = "melaj"
-compatibility_date = "2026-12-19"
+compatibility_date = "2025-06-01"
 compatibility_flags = ["nodejs_compat"]
 main = ".open-next/worker.js"
 
 [assets]
 directory = ".open-next/assets"
 binding = "ASSETS"
-[observability]
-enabled = true
 
 # ---- D1 database (Cloudflare's SQLite) ----
 [[d1_databases]]
 binding = "DB"
-database_name = "melaj"
+database_name = "MELAJ"
 database_id = "e6331155-19be-4afc-a3f9-cc52ec7c65a5"
+
+# ---- R2 bucket for uploaded logos (white-label) ----
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "melaj-assets"
 
 [vars]
 DB_DRIVER = "d1"
 QUEUE_MODE = "inline"
 TRACK_CLICKS = "true"
-PUBLIC_BASE_URL = "https://melaj.ondmatech.workers.dev"
-
-# ---- Optional: external engines (uncomment when you have them) ----
-# REACHER_URL = "https://reacher.yourdomain.com"
-# RSPAMD_URL = "https://rspamd.yourdomain.com"
-# SPAMASSASSIN_URL = "https://spam.yourdomain.com"
+# PUBLIC_BASE_URL = "https://melaj.example.com"   # set after the custom domain
+# REACHER_URL = "https://vps.example.com:8080"    # optional — VPS/containers
+# RSPAMD_URL = "https://vps.example.com:11334"    # optional
+# SPAMASSASSIN_URL = "https://vps.example.com:783" # optional
 
 # ---- Custom domain (uncomment and adjust) ----
 # [[routes]]

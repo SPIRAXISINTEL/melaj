@@ -36,15 +36,16 @@ export async function POST(request) {
   /* optional password change */
   if (body.password) {
     const current = String(body.current_password || "");
-    if (!verifyPassword(current, row.salt, row.password_hash)) {
+    if (!(await verifyPassword(current, row.salt, row.password_hash))) {
       return NextResponse.json({ error: "Current password is incorrect" }, { status: 400 });
     }
     if (String(body.password).length < 6) {
       return NextResponse.json({ error: "New password must be at least 6 characters" }, { status: 400 });
     }
     const salt = createSalt();
+    const newHash = await hashPassword(body.password, salt);
     await db.run("UPDATE users SET password_hash = ?, salt = ? WHERE id = ?", [
-      hashPassword(body.password, salt),
+      newHash,
       salt,
       user.id,
     ]);

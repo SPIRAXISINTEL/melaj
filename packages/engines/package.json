@@ -8,6 +8,6 @@
     ".": "./src/index.js"
   },
   "dependencies": {
-    "nodemailer": "^10.6.7"
+    "nodemailer": "^6.9.16"
   }
 }

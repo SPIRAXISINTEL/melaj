@@ -25,9 +25,11 @@ export async function enqueue(type, payload = {}) {
 
   if (mode === "queue" && process.env.REDIS_URL) {
     try {
-      // webpackIgnore: bullmq stays a runtime dependency (only loaded in Node
-      // queue mode) — never bundled into the web build.
-      const { Queue } = await import(/* webpackIgnore: true */ "bullmq");
+      // Variable specifier + webpackIgnore: bullmq/ioredis are never bundled
+      // (webpack local build AND the Cloudflare worker) — only loaded at
+      // runtime in Node queue mode.
+      const pkg = "bullmq";
+      const { Queue } = await import(/* webpackIgnore: true */ pkg);
       const queue = new Queue("melaj-jobs", {
         connection: { url: process.env.REDIS_URL },
       });

@@ -43,9 +43,10 @@ export async function seedIfEmpty(db) {
   try {
     /* --- demo user --- */
     const salt = createSalt();
+    const demoHash = await hashPassword("demo1234", salt);
     await db.run(
       "INSERT INTO users (email, name, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?)",
-      ["demo@melaj.app", "Demo User", hashPassword("demo1234", salt), salt, isoFull(now)]
+      ["demo@melaj.app", "Demo User", demoHash, salt, isoFull(now)]
     );
 
     /* --- default brand (white-label) --- */

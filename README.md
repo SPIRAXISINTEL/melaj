@@ -94,28 +94,35 @@ docker compose --profile postgres up -d   # + set DATABASE_URL / DB_DRIVER=postg
 ```
 
 ### C. Cloudflare Workers + D1  *(the `wrangler.toml` in `apps/web/` has the same steps)*
+
+> **Requirements:** Node **≥ 22.19** (wrangler 4.x needs it) and ≥ 4 GB RAM for the
+> worker-bundling step. Your D1 database **MELAJ** is already wired in `wrangler.toml`
+> (`e6331155-19be-4afc-a3f9-cc52ec7c65a5`).
+
 ```bash
 cd apps/web
 
-# 1. create the D1 database (SQLite-compatible — same portable SQL)
-npx wrangler d1 create melaj-db
-#    → put the printed database_id into wrangler.toml
+# 1. create the schema (packages/db/schema.sql — written for D1; verified against
+#    the local D1 engine with `wrangler d1 execute MELAJ --local`)
+npx wrangler d1 execute MELAJ --remote --file=../../packages/db/schema.sql
 
-# 2. create the schema (packages/db/schema.sql is written for D1)
-npx wrangler d1 execute melaj-db --remote --file=../../packages/db/schema.sql
+# 2. R2 bucket for white-label logo uploads
+npx wrangler r2 bucket create melaj-assets
 
-# 3. secrets
-npx wrangler secret put MELAJ_SECRET        # long random string
-npx wrangler secret put SMTP_PASS           # if using a real relay
+# 3. session secret (generate: openssl rand -base64 32)
+npx wrangler secret put MELAJ_SECRET
 
-# 4. (optional) a queue for 100K-scale batches
-npx wrangler queues create melaj-jobs
-
-# 5. build & deploy (scripts are already in apps/web/package.json)
+# 4. build & deploy (scripts are already in apps/web/package.json)
 npm run deploy
 
-# 6. bind your domain
+# 5. bind your domain
 npx wrangler custom-domain add melaj.example.com
+```
+
+Local Workers preview (uses `.dev.vars`, local D1 state under `.wrangler/`):
+```bash
+npx wrangler d1 execute MELAJ --local --file=../../packages/db/schema.sql
+npm run preview      # → http://localhost:8787
 ```
 **What runs where:** the Next.js app (dashboard + REST API) deploys to Workers via
 `@opennextjs/cloudflare`. The **@melaj/db driver detects the D1 binding automatically**
