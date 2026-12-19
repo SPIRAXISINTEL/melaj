@@ -42,6 +42,15 @@ export async function createPostgresDriver({ url }) {
     async exec(sql) {
       await pool.query(sql);
     },
+    /* Same interface as the D1 driver's batch() — sequential on Postgres. */
+    async batch(items) {
+      const out = [];
+      for (const { sql, params = [] } of items) {
+        const res = await pool.query(to$(sql), params);
+        out.push({ changes: res.rowCount ?? 0, lastInsertRowid: null });
+      }
+      return out;
+    },
     async close() {
       await pool.end();
     },

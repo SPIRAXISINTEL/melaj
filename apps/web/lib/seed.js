@@ -31,20 +31,31 @@ const TAGS = ["vip", "beta", "morocco", "eu", "customer", "trial", "webinar", "p
 const iso = (d) => new Date(d).toISOString().slice(0, 10);
 const isoFull = (d) => new Date(d).toISOString().slice(0, 19).replace("T", " ");
 
-/* Workers Free allows only ~50 D1 subrequests per invocation — every seed
- * section below runs as a handful of BULK inserts instead of one query per
- * row (the old per-row loop was ~1,700 queries and could never finish).
- * Each section is guarded so one failure still leaves a bootable app. */
-const INSERT_CHUNK = 100; // rows per multi-row INSERT (≤700 bound params)
+/* Workers Free allows only ~50 D1 queries per invocation (a db.batch() call
+ * counts as ONE) — every seed section below is a handful of BULK statements
+ * sent in a single batch instead of one query per row (the old per-row loop
+ * was ~1,700 queries and could never finish). Each statement is also capped
+ * at D1's 100 bound parameters. Sections are guarded so one failure still
+ * leaves a bootable app. */
 
 async function bulkInsert(db, sql, columns, rows) {
   const oneRow = `(${Array.from({ length: columns }, () => "?").join(",")})`;
-  for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
-    const slice = rows.slice(i, i + INSERT_CHUNK);
-    const placeholders = slice.map(() => oneRow).join(",");
+  // D1 caps bound parameters at 100 PER STATEMENT (each statement inside a
+  // batch counts individually) → rows per statement = floor(100 / columns).
+  const per = Math.max(1, Math.floor(100 / columns));
+  const items = [];
+  for (let i = 0; i < rows.length; i += per) {
+    const slice = rows.slice(i, i + per);
     const params = [];
     for (const r of slice) params.push(...r);
-    await db.run(`${sql} VALUES ${placeholders}`, params);
+    items.push({ sql: `${sql} VALUES ${slice.map(() => oneRow).join(",")}`, params });
+  }
+  if (typeof db.batch === "function") {
+    // ONE batch call for the whole table — counts as a single D1 query
+    // against the Free plan's 50-per-invocation limit.
+    await db.batch(items);
+  } else {
+    for (const it of items) await db.run(it.sql, it.params);
   }
 }
 

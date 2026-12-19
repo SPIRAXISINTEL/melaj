@@ -40,6 +40,16 @@ export async function createSqliteDriver({ path = "data/melaj.db" } = {}) {
     async exec(sql) {
       raw.exec(sql);
     },
+    /* Same interface as the D1 driver's batch() — Node has no query budget,
+       so this is a simple sequential loop (schema + bulk seed share it). */
+    async batch(items) {
+      const out = [];
+      for (const { sql, params = [] } of items) {
+        const info = raw.prepare(sql).run(...params);
+        out.push({ changes: info.changes, lastInsertRowid: Number(info.lastInsertRowid) });
+      }
+      return out;
+    },
     async close() {
       raw.close();
     },

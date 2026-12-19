@@ -152,10 +152,18 @@ deploy). The code is budgeted for all three:
 - **Passwords** — PBKDF2 defaults to **30,000 iterations** (≈6–8 ms; override
   with `PBKDF2_ITERATIONS`, clamped to the 100k cap). The count is stored in
   each hash, so existing passwords always verify.
-- **First boot** — schema runs as **one** D1 statement, metadata checks are a
-  single query, and the demo seed uses **bulk multi-row inserts** (~30 queries
-  total instead of ~1,700). Each seed section is isolated: a failure logs
-  `[seed] …` and the app still boots.
+- **First boot** — the schema is split into statements and applied with
+  **one D1 `batch()` call**. This is deliberate: D1's `exec()` splits its
+  input **per newline** (one query per line, statements may not span lines),
+  so passing the schema file straight to `exec()` throws
+  `D1_EXEC_ERROR … incomplete input` on the leading `--` comment — on
+  production only, while Node's `exec` accepts the same file silently.
+  `batch()` counts as **a single query** against the Free plan's
+  50-per-invocation limit and runs in one transaction. Metadata checks are
+  one query, and the demo seed uses bulk inserts **chunked to D1's 100
+  bound-parameters-per-statement cap**, sent as one batch per table (~10
+  queries total instead of ~1,700). Each seed section is isolated: a
+  failure logs `[seed] …` and the app still boots.
 - **Verification runs** — processed in **batches of 5** per request; the verify
   page's existing poll of `GET /api/verify/run/[id]` drives continuation, so
   runs of any size complete without background timers (which Workers never

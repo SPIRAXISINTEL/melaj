@@ -83,16 +83,42 @@ export function getClient() {
   return clientPromise;
 }
 
+/** Split a SQL script into individual statements.
+ *  Schema contract (schema.sql header): statements are separated by ";" and
+ *  no ";" occurs inside one (no triggers / dollar-quoted bodies). Full-line
+ *  "--" comments are stripped so no statement ever begins with a comment. */
+export function splitStatements(sql) {
+  return String(sql)
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("--"))
+    .join("\n")
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 /** Run the dialect-correct schema (idempotent). SQL is bundled as a string
  *  (src/schema.js) so this works on Cloudflare Workers where there is no fs. */
 export async function ensureSchema() {
   const client = await getClient();
   const { SCHEMA_SQLITE, SCHEMA_POSTGRES } = await import("./schema.js");
   const sql = client.dialect === "postgres" ? SCHEMA_POSTGRES : SCHEMA_SQLITE;
-  // ONE exec for the whole schema: every D1 query counts as a subrequest and
-  // Workers Free allows only ~50 per invocation — the old per-statement loop
-  // burned ~30 subrequests on first boot before seeding even started.
-  await client.exec(sql);
+  const statements = splitStatements(sql);
+  if (typeof client.batch === "function") {
+    // D1 batch() = ONE query against the Free plan's50-per-invocation limit,
+    // one transaction, ≤50 statements per call. NEVER binding.exec(schema):
+    // workerd's exec() splits input on NEWLINES (one query per line, no
+    // statement may span lines), so the leading "--" comment or any
+    // multi-line CREATE TABLE throws D1_EXEC_ERROR "incomplete input" and
+    // every route that boots the DB returns500 (production-only — Node's
+    // exec is a real SQLite exec and silently accepts the same file).
+    for (let i = 0; i < statements.length; i += 50) {
+      await client.batch(statements.slice(i, i + 50).map((s) => ({ sql: s })));
+    }
+  } else {
+    for (const s of statements) await client.exec(s);
+  }
   return client;
 }
 

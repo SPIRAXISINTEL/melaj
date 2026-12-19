@@ -45,7 +45,22 @@ export function createD1Driver(binding) {
       return { changes: 1, lastInsertRowid: res.meta?.last_row_id ?? null };
     },
     async exec(sql) {
+      // Only safe for SINGLE-line, single-statement SQL (e.g. ALTER). Never
+      // pass the schema here: workerd's exec() splits its input on NEWLINES
+      // (one query per line, statements cannot span lines), so a leading
+      // "-- comment" line or any multi-line CREATE TABLE throws
+      // D1_EXEC_ERROR "incomplete input" — the cause of the production /login500s.
       await binding.exec(sql);
+    },
+    /* One D1 call for many statements: counts as a SINGLE query against the
+       Free plan's50-queries-per-invocation limit (Cloudflare D1 docs) and
+       runs all statements in one transaction. Each statement may carry up to
+       D1's100 bound parameters. */
+    async batch(items) {
+      const stmts = items.map(({ sql, params = [] }) =>
+        params && params.length ? binding.prepare(sql).bind(...params) : binding.prepare(sql)
+      );
+      await binding.batch(stmts);
     },
     async close() {},
   };
