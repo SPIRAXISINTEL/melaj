@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb, isoNow } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { enqueue } from "@/lib/queue";
+import { processVerifyBatch } from "@melaj/worker/handlers";
 
 /* Starts a pre-send verification run.
    Body: { emails?: string[], list_id?, campaign_id?, source?, smtp?: boolean }
@@ -73,14 +73,33 @@ export async function POST(request) {
   );
   const runId = info.lastInsertRowid;
 
-  for (const email of emails) {
+  // Bulk pending rows in chunks of 100 — never one query per email (Workers
+  // Free allows ~50 D1 subrequests per request; a 5,000-email run would be
+  // 5,000 queries in a single POST otherwise).
+  const at = isoNow();
+  for (let i = 0; i < emails.length; i += 100) {
+    const rows = emails.slice(i, i + 100);
+    const placeholders = rows.map(() => "(?, ?, 'pending', 0, ?)").join(",");
+    const params = [];
+    for (const e of rows) params.push(runId, e, at);
     await db.run(
-      "INSERT INTO verification_results (run_id, email, status, score, created_at) VALUES (?, ?, 'pending', 0, ?)",
-      [runId, email, isoNow()]
+      `INSERT INTO verification_results (run_id, email, status, score, created_at) VALUES ${placeholders}`,
+      params
     );
   }
 
-  const job = await enqueue("verify-run", { runId, smtp: body.smtp !== false });
+  // First batch now; GET /api/verify/run/[id] — which the verify runner
+  // already polls — processes the next batch each poll until done. This also
+  // replaces the old fire-and-forget setTimeout, which never executes on
+  // Cloudflare (the isolate stops when the response is sent).
+  await processVerifyBatch({ runId });
+  const run = await db.get("SELECT * FROM verification_runs WHERE id = ?", [runId]);
 
-  return NextResponse.json({ ok: true, runId, total: emails.length, mode: job.mode });
+  return NextResponse.json({
+    ok: true,
+    runId,
+    total: emails.length,
+    mode: "inline",
+    status: run?.status || "running",
+  });
 }

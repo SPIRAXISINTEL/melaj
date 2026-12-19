@@ -42,8 +42,15 @@ export async function enqueue(type, payload = {}) {
     }
   }
 
-  // inline execution (fire-and-forget, status tracked in jobs table)
-  setTimeout(() => runInline(jobId, type, payload).catch(console.error), 10);
+  // Inline execution — AWAITED, not fire-and-forget: on Cloudflare a
+  // setTimeout after the response is never run (the isolate stops), so
+  // fire-and-forget jobs would silently never execute. Awaiting works on
+  // both Workers and Node; failures are recorded in the jobs table.
+  try {
+    await runInline(jobId, type, payload);
+  } catch (e) {
+    console.error(`[queue] inline job ${type} failed:`, e.message);
+  }
   return { jobId, mode: "inline" };
 }
 

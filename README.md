@@ -141,6 +141,37 @@ switch to Cloudflare Queues when you need heavy batching (see roadmap).
 | Seed inbox mailbox (IMAP) | Workers Email / a tiny IMAP poller Worker |
 | Analytics (opens/clicks) | Analytics Engine or D1 rollups (the UI reads daily rollups) |
 
+### Workers Free plan — handled in code (don't "fix" these away)
+
+Cloudflare Workers **Free = 10 ms CPU per request, 50 subrequests per request**
+(every D1 query counts), and `crypto.subtle` **hard-caps PBKDF2 at 100,000
+iterations in production** (workerd#1346 — local dev does not enforce it, which
+is why an over-limit build can pass locally and crash on every page after
+deploy). The code is budgeted for all three:
+
+- **Passwords** — PBKDF2 defaults to **30,000 iterations** (≈6–8 ms; override
+  with `PBKDF2_ITERATIONS`, clamped to the 100k cap). The count is stored in
+  each hash, so existing passwords always verify.
+- **First boot** — schema runs as **one** D1 statement, metadata checks are a
+  single query, and the demo seed uses **bulk multi-row inserts** (~30 queries
+  total instead of ~1,700). Each seed section is isolated: a failure logs
+  `[seed] …` and the app still boots.
+- **Verification runs** — processed in **batches of 5** per request; the verify
+  page's existing poll of `GET /api/verify/run/[id]` drives continuation, so
+  runs of any size complete without background timers (which Workers never
+  fire after a response) and without blowing the subrequest cap.
+- **Inline jobs** — `enqueue()` now **awaits** the job instead of
+  `setTimeout(...)` (fire-and-forget silently never runs on Workers).
+- **Tracking URLs are HMAC-signed** (`signCid`): pixels/clicks are
+  `/api/track/open/<id>.<sig>.gif` and `/api/track/click/<id>.<sig>?u=…`.
+  Secrets are read **`TRACKING_SECRET` first** (already set on the Worker —
+  survives deploys and session-key rotation), then `MELAJ_SECRET`. Invalid or
+  missing signatures fail closed: the pixel/redirect still works, but **no
+  event is recorded**, so stats can't be forged.
+- **`MELAJ_SECRET` is required on Workers** — if it's missing the request
+  fails with instructions instead of silently signing sessions with the
+  public dev key. Local dev keeps the zero-setup fallback.
+
 ---
 
 ## Environment variables
@@ -150,7 +181,9 @@ switch to Cloudflare Queues when you need heavy batching (see roadmap).
 | `DATABASE_PATH` | `apps/web/data/melaj.db` | SQLite file (local / Docker) |
 | `DATABASE_URL` | — | `postgres://…` → **PostgreSQL** driver |
 | `DB_DRIVER` | auto | `d1` · `postgres` · `sqlite` (auto-detect otherwise) |
-| `MELAJ_SECRET` | random on first boot | auth cookie signing |
+| `MELAJ_SECRET` | dev key locally · **required on Workers** (`wrangler secret put MELAJ_SECRET`) | auth cookie signing; tracking fallback |
+| `TRACKING_SECRET` | falls back to `MELAJ_SECRET` | HMAC key for signed pixel/click URLs (set as a Worker secret so rotating the session key never invalidates already-sent links) |
+| `PBKDF2_ITERATIONS` | `30000` (max `100000`) | password hash cost — workerd rejects >100k in production |
 | `PUBLIC_BASE_URL` | `http://localhost:3000` | absolute links (tracking, redirects) |
 | `QUEUE_MODE` | `inline` | `inline` (jobs table) · `queue` (BullMQ) |
 | `REDIS_URL` | `redis://localhost:6379` | BullMQ transport (auto-reverts to inline if down) |

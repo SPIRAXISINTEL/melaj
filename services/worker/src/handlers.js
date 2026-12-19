@@ -99,6 +99,113 @@ async function processVerifyRun(payload) {
   );
 }
 
+/* ---------------- chunked verification (inline / Cloudflare) ----------------
+ * Workers Free allows ~50 D1 subrequests + 10 ms CPU per request, so the
+ * whole run can never be processed in one go. processVerifyBatch handles a
+ * few addresses per call; the web route GET /api/verify/run/[id] (which the
+ * verify runner already polls) drives continuation until the run is done.
+ * Works on Node too — same code path everywhere. */
+const VERIFY_BATCH = 5;
+
+async function runTotals(client, runId) {
+  return client.get(
+    `SELECT COUNT(*) AS total,
+            SUM(CASE WHEN status='deliverable' THEN 1 ELSE 0 END) AS d,
+            SUM(CASE WHEN status='risky' THEN 1 ELSE 0 END) AS r,
+            SUM(CASE WHEN status='invalid' THEN 1 ELSE 0 END) AS i,
+            SUM(CASE WHEN status='unknown' THEN 1 ELSE 0 END) AS u
+     FROM verification_results WHERE run_id = ?`,
+    [runId]
+  );
+}
+
+async function campaignSpam(client, run) {
+  if (!run.campaign_id) return { score: 0, verdict: "n/a" };
+  const c = await client.get("SELECT * FROM campaigns WHERE id=?", [run.campaign_id]);
+  if (!c) return { score: 0, verdict: "n/a" };
+  return spamScore({ subject: c.subject, html: c.body, text: "" });
+}
+
+export async function processVerifyBatch(payload) {
+  const client = await db();
+  const runId = Number(payload.runId);
+  const run = await client.get("SELECT * FROM verification_runs WHERE id = ?", [runId]);
+  if (!run) throw new Error(`run ${runId} not found`);
+  if (run.status === "done") return { done: true };
+
+  const pending = await client.all(
+    "SELECT id, email FROM verification_results WHERE run_id = ? AND status = 'pending' ORDER BY id LIMIT ?",
+    [runId, VERIFY_BATCH]
+  );
+
+  if (!pending.length) {
+    const totals = await runTotals(client, runId);
+    const spam = await campaignSpam(client, run);
+    await client.run(
+      `UPDATE verification_runs SET status='done', finished_at=?, processed=?, deliverable=?, risky=?, invalid=?, unknown=?, avg_spam=? WHERE id=?`,
+      [
+        isoNow(),
+        totals?.total || 0,
+        totals?.d || 0,
+        totals?.r || 0,
+        totals?.i || 0,
+        totals?.u || 0,
+        spam.score || 0,
+        runId,
+      ]
+    );
+    return { done: true };
+  }
+
+  await client.run("UPDATE verification_runs SET status='running' WHERE id=? AND status != 'done'", [
+    runId,
+  ]);
+
+  const spam = await campaignSpam(client, run);
+
+  for (const row of pending) {
+    let res;
+    try {
+      res = await verifyEmail(row.email);
+    } catch (e) {
+      res = { status: "unknown", score: 25, checks: [], details: { error: e.message }, engine: "error" };
+    }
+    await client.run(
+      `UPDATE verification_results
+       SET status=?, score=?, checks=?, spam_score=?, spam_verdict=?, details=?
+       WHERE id=?`,
+      [
+        res.status,
+        res.score ?? 0,
+        JSON.stringify(res.checks || []),
+        spam.score || 0,
+        spam.verdict || "",
+        JSON.stringify({ engine: res.engine, ...(res.details || {}) }),
+        row.id,
+      ]
+    );
+  }
+
+  const totals = await runTotals(client, runId);
+  const rest = await client.get(
+    "SELECT COUNT(*) AS n FROM verification_results WHERE run_id = ? AND status = 'pending'",
+    [runId]
+  );
+  await client.run(
+    `UPDATE verification_runs SET processed=?, deliverable=?, risky=?, invalid=?, unknown=?, avg_spam=? WHERE id=?`,
+    [
+      totals?.total || 0,
+      totals?.d || 0,
+      totals?.r || 0,
+      totals?.i || 0,
+      totals?.u || 0,
+      spam.score || 0,
+      runId,
+    ]
+  );
+  return { done: false, remaining: rest?.n || 0 };
+}
+
 /* ---------------- EML analysis (inbox lab) ---------------- */
 
 async function processAnalyzeEml(payload) {

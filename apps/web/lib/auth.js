@@ -16,10 +16,19 @@ async function resolveSecret() {
   if (process.env.MELAJ_SECRET) return process.env.MELAJ_SECRET;
   try {
     const env = await getCloudflareEnv();
-    if (env?.MELAJ_SECRET) return env.MELAJ_SECRET;
-  } catch {
+    if (env) {
+      // On Cloudflare a missing secret must FAIL the request — never fall
+      // back to the public dev key (sessions would be forgeable).
+      if (env.MELAJ_SECRET) return env.MELAJ_SECRET;
+      throw new Error(
+        "MELAJ_SECRET is not set on this Worker. Run: npx wrangler secret put MELAJ_SECRET (paste a random 32+ byte value)."
+      );
+    }
+  } catch (e) {
+    if (String(e?.message || "").includes("MELAJ_SECRET is not set")) throw e;
     /* off-Workers */
   }
+  // Local development only — fresh unzips boot without any setup.
   return DEV_SECRET;
 }
 

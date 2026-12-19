@@ -89,13 +89,10 @@ export async function ensureSchema() {
   const client = await getClient();
   const { SCHEMA_SQLITE, SCHEMA_POSTGRES } = await import("./schema.js");
   const sql = client.dialect === "postgres" ? SCHEMA_POSTGRES : SCHEMA_SQLITE;
-
-  // statements are separated by ";\n" and no ';' occurs inside them
-  const statements = sql
-    .split(/;\s*(?:\r?\n|$)/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  for (const stmt of statements) await client.exec(stmt);
+  // ONE exec for the whole schema: every D1 query counts as a subrequest and
+  // Workers Free allows only ~50 per invocation — the old per-statement loop
+  // burned ~30 subrequests on first boot before seeding even started.
+  await client.exec(sql);
   return client;
 }
 

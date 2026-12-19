@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { processVerifyBatch } from "@melaj/worker/handlers";
 
 export async function GET(request, { params }) {
   const user = await getCurrentUser();
@@ -8,8 +9,21 @@ export async function GET(request, { params }) {
 
   const { id } = await params;
   const db = await getDb();
-  const run = await db.get("SELECT * FROM verification_runs WHERE id = ?", [Number(id)]);
+  let run = await db.get("SELECT * FROM verification_runs WHERE id = ?", [Number(id)]);
   if (!run) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  // Continuation — the verify runner polls this endpoint every ~1.5 s, so
+  // each poll processes the next small batch (5 addresses). This is what
+  // makes long runs work on Cloudflare, where background timers never fire
+  // after the response and one giant batch would blow the subrequest/CPU cap.
+  if (run.status === "queued" || run.status === "running") {
+    try {
+      await processVerifyBatch({ runId: Number(id) });
+      run = (await db.get("SELECT * FROM verification_runs WHERE id = ?", [Number(id)])) || run;
+    } catch (e) {
+      console.error("[verify] batch failed:", e.message);
+    }
+  }
 
   const url = new URL(request.url);
   const withResults = url.searchParams.get("results") !== "0";

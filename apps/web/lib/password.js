@@ -1,7 +1,7 @@
 /* Password hashing — runs on Node AND Cloudflare Workers.
  *
- * New hashes use PBKDF2-SHA256 via WebCrypto (210k iterations, OWASP-recommended
- * for the Workers runtime where scryptSync does not exist):
+ * New hashes use PBKDF2-SHA256 via WebCrypto (30k iterations by default —
+ * see iterations() below for the Workers CPU/cap rationale):
  *
  *     pbkdf2-sha256$<iterations>$<hex>
  *
@@ -10,8 +10,20 @@
  */
 import crypto from "crypto";
 
-const ITERATIONS = 210000;
+const DEFAULT_ITERATIONS = 30000;
+const MAX_ITERATIONS = 100000; // workerd production cap (workerd#1346) — never exceed
 const PREFIX = "pbkdf2-sha256";
+
+/* Iteration budget for Cloudflare Workers Free (10 ms CPU/request):
+ * workerd HARD-CAPS crypto.subtle at 100k iterations in production, and
+ * 100k ≈ 22 ms measured CPU blows the 10 ms budget — so the default is 30k
+ * (≈6–8 ms). Override with PBKDF2_ITERATIONS (clamped to the cap). The count
+ * is stored inside each hash, so verify() always uses the original value. */
+function iterations() {
+  const n = Number(process.env.PBKDF2_ITERATIONS);
+  if (Number.isFinite(n) && n >= 1000) return Math.min(Math.round(n), MAX_ITERATIONS);
+  return DEFAULT_ITERATIONS;
+}
 
 export function createSalt() {
   return crypto.randomBytes(16).toString("hex");
@@ -51,8 +63,9 @@ function ctEqual(a, b) {
 }
 
 export async function hashPassword(password, salt) {
-  const hex = await pbkdf2Hex(password, salt, ITERATIONS);
-  return `${PREFIX}$${ITERATIONS}$${hex}`;
+  const iters = iterations();
+  const hex = await pbkdf2Hex(password, salt, iters);
+  return `${PREFIX}$${iters}$${hex}`;
 }
 
 export async function verifyPassword(password, salt, stored) {
@@ -60,7 +73,7 @@ export async function verifyPassword(password, salt, stored) {
 
   if (stored.startsWith(`${PREFIX}$`)) {
     const parts = stored.split("$");
-    const iterations = Number(parts[1]) || ITERATIONS;
+    const iterations = Number(parts[1]) || DEFAULT_ITERATIONS;
     try {
       const calc = await pbkdf2Hex(password, salt, iterations);
       return ctEqual(calc, parts[2] || "");
