@@ -35,7 +35,7 @@ database_id = "e6331155-19be-4afc-a3f9-cc52ec7c65a5"
 DB_DRIVER = "d1"
 QUEUE_MODE = "inline"
 TRACK_CLICKS = "true"
-# PUBLIC_BASE_URL = "https://melaj.example.com"   # set after first deploy
+PUBLIC_BASE_URL = "https://melaj.ondmatech.workers.dev   # set after first deploy
 # REACHER_URL / RSPAMD_URL / SPAMASSASSIN_URL → point at your Docker engines
 # SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS → wrangler secret put SMTP_PASS
 
