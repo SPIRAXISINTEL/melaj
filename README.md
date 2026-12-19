@@ -1,88 +1,202 @@
-# Melaj — white-label email suite
+# Melaj — Email Verification + Deliverability + Spam Testing Platform
 
-**Melaj** is a self-hosted, white-label mail + newsletter + email marketing
-studio — your own branded take on the [BillionMail](https://github.com/Billionmail/BillionMail)
-concept (open-source mail server, newsletters, campaigns, no monthly fees),
-rebuilt with a modern UI/UX.
+**Melaj** is a full-stack, white-label email platform that combines what **MailVerifier 100K**
+was (bulk verification) with the missing half: **pre-send deliverability analysis** and
+**real inbox placement testing** — inspired by [happyDomain/happydeliver](https://github.com/happyDomain/happydeliver)
+and powered by SMTP verification from [reacherhq/check-if-email-exists](https://github.com/reacherhq/check-if-email-exists).
 
-> Live app: sign in with **demo@melaj.app / demo1234** (or *Explore the demo
-> workspace* on the login screen). Use **Create workspace** to make your own.
+```
+┌────────────────────────────────────────────────────────────────────┐
+│  Next.js Dashboard  (auth · contacts · campaigns · builder · A/B)  │
+│  REST API           (verify · reports · inbox-lab · track · ...)   │
+├───────────────┬───────────────┬───────────────┬────────────────────┤
+│ Reacher       │ DNS Engine    │ Spam engines  │ EML / SMTP         │
+│ SMTP verify   │ SPF·DKIM·DMARC│ Rspamd /      │ header parsing ·   │
+│ MX·catch-all  │ MX·NS·black-  │ SpamAssassin  │ ARC/DMARC checks · │
+│ disposable    │ lists·DNSBL   │ (+16-rule     │ LMTP-style receive │
+│ role · risky  │               │  fallback)    │ from seed inboxes  │
+├───────────────┴───────────────┴───────────────┴────────────────────┤
+│  Redis + BullMQ (queues)   ·   D1 / PostgreSQL / SQLite (data)    │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Two analysis modes
+
+### 1. Pre-send — *“will this campaign survive?”*
+Gate any campaign behind an analysis run before it sends:
+
+| Check | Source |
+|---|---|
+| Syntax · disposable · role · risky/undeliverable · catch-all · MX | **Reacher** (`REACHER_URL`) with builtin fallback |
+| SPF / DKIM / DMARC / MX / NS records + reverse DNS | **DNS engine** (real DNS lookups) |
+| Blacklists (Spamhaus ZEN, SpamCop, Barracuda, SORBS) | `zen.spamhaus.org` / `bl.spamcop.net` … |
+| Spam score from the **actual rendered campaign** (pixel + click wrapping) | **Rspamd** → **SpamAssassin** → 16-rule heuristic fallback |
+| Content analysis: subject length, links/images ratio, all-caps, spam phrases, missing unsubscribe | builtin |
+| Headers: Authentication-Results parsing, ARC chain | builtin (mirrors happydeliver) |
+
+Every run produces an **A–F deliverability report** (0–100, letter grades with per-factor
+breakdown) — the same weighted grading model as happydeliver: `dns · authentication ·
+spam · blacklists · content · headers`.
+
+### 2. Inbox testing — *“where does it actually land?”*
+Send a copy of your campaign to your **own seed accounts** (Gmail, Outlook, Yahoo, AOL …),
+then upload the received `.eml` from each mailbox → headers, authentication results and
+spam-assassin/rspamd verdicts are extracted and combined into the same A–F report with a
+placement verdict (`inbox / promo / spam / junk`).
+
+> Rspamd/SpamAssassin alone can only detect spam signals — they cannot guarantee what
+> Gmail or Microsoft will do. Real seed tests + reputation data close that gap.
+
+---
+
+## Monorepo layout
+
+```
+melaj-monorepo/
+├── apps/web/               @melaj/web — Next.js 15 App Router dashboard + REST API
+│   ├── app/(app)/          verify · inbox-lab · reports · campaigns(+builder) …
+│   ├── components/         drag-drop email builder, report cards, pre-send gate …
+│   └── lib/                db drivers, auth, SMTP send + tracking, queue adapters
+├── packages/db/            @melaj/db — portable schema (schema.sql = D1 + SQLite,
+│   └── scripts/gen-schema.cjs   schema.postgres.sql = PostgreSQL) + driver layer
+├── packages/engines/       @melaj/engines — verify · dns · spam · eml · report ·
+│   └── src/                smtp · tracking (zero Next.js dependencies)
+├── services/worker/        @melaj/worker — BullMQ consumers (webhooks, send, verify,
+│   └── src/                inbox analysis) + CLI entry
+├── Dockerfile              multi-stage node:20-slim build
+├── docker-compose.yml      web · worker · redis · reacher · rspamd · spamassassin
+│                           · mailpit · (postgres profile)
+└── apps/web/wrangler.toml  Cloudflare Workers config (@opennextjs/cloudflare)
+```
 
 ---
 
 ## Quick start
 
+### A. Local, zero infrastructure (SQLite + built-in engines)
 ```bash
 npm install
-npm run dev            # http://localhost:3000
-# or production:
-npm run build && npm start
+npm run dev            # → http://localhost:3000
+# login: demo@melaj.app / demo1234
+```
+Boots with **graceful fallbacks**: no Reacher → builtin verifier · no Rspamd/SpamAssassin →
+16-rule heuristic · no Redis → inline jobs table. First boot creates the SQLite database,
+seeds demo data (4 lists / 1,600 contacts / 8 campaigns …) and runs schema migrations.
+
+### B. Full stack with real engines (Docker)
+```bash
+docker compose up -d --build
+# web on :3000 · Mailpit UI on :8025 (real SMTP flow + open/click tracking)
+# reacher :8080 · rspamd :11334 · spamassassin :783 · redis internal
+docker compose --profile postgres up -d   # + set DATABASE_URL / DB_DRIVER=postgres
 ```
 
-Reset the demo data any time: delete `data/melaj.db` and restart — the schema
-and seed data are recreated automatically.
+### C. Cloudflare Workers + D1  *(the `wrangler.toml` in `apps/web/` has the same steps)*
+```bash
+cd apps/web
 
-## What's inside
+# 1. create the D1 database (SQLite-compatible — same portable SQL)
+npx wrangler d1 create melaj-db
+#    → put the printed database_id into wrangler.toml
 
-| Area | What works |
+# 2. create the schema (packages/db/schema.sql is written for D1)
+npx wrangler d1 execute melaj-db --remote --file=../../packages/db/schema.sql
+
+# 3. secrets
+npx wrangler secret put MELAJ_SECRET        # long random string
+npx wrangler secret put SMTP_PASS           # if using a real relay
+
+# 4. (optional) a queue for 100K-scale batches
+npx wrangler queues create melaj-jobs
+
+# 5. build & deploy (scripts are already in apps/web/package.json)
+npm run deploy
+
+# 6. bind your domain
+npx wrangler custom-domain add melaj.example.com
+```
+**What runs where:** the Next.js app (dashboard + REST API) deploys to Workers via
+`@opennextjs/cloudflare`. The **@melaj/db driver detects the D1 binding automatically**
+(`getCloudflareContext()` → `env.DB` → `DB_DRIVER=d1`) — the code is identical to the
+Docker build. `QUEUE_MODE=inline` is the serverless default (jobs run in-request);
+switch to Cloudflare Queues when you need heavy batching (see roadmap).
+
+**Cloudflare-native features that map directly onto Melaj:**
+
+| Melaj concept | Cloudflare primitive |
 |---|---|
-| **Dashboard** | KPI cards with sparklines (sent · open rate · new subscribers), interactive 14-day performance chart with hover tooltips, quick actions, active automations, reputation gauge, deliverability score, send schedule |
-| **Campaigns** | Create (draft / schedule / send-now), HTML body + template starter, audience lists, live iframe preview, per-campaign stats (delivered, opens, clicks, unsubs, bounces), delete |
-| **Contacts** | Lists rail with counts, search, add single / import CSV / bulk delete, status transitions (subscribed · unsubscribed · bounced), tags, CSV export |
-| **Automations** | Journey cards with activate/pause switches, enrolled & open-rate stats, create/delete |
-| **Analytics** | 7 / 30 / 90-day ranges, sends-vs-opens-vs-clicks chart, KPI strip, top campaigns bars, email-client donut, full campaign breakdown table |
-| **Templates** | Six ready-made HTML templates with live previews — one click drops them into a new campaign |
-| **Domains** | Add sending domains, SPF / DKIM / DMARC records with copy buttons, verify flow |
-| **Settings** | **White-label branding** (name, tagline, logo upload, 5 accent themes applied app-wide), sender identity, account & password |
+| Data (D1) | `[[d1_databases]]` — zero-connection SQLite, free tier is generous |
+| Jobs / queues | Cloudflare Queues (`melaj-jobs`) — replaces Redis+BullMQ |
+| Cron (automations, list hygiene) | `wrangler cron triggers` → `/api/cron/*` |
+| File uploads (logos, .eml) | R2 bucket + presigned URLs |
+| Seed inbox mailbox (IMAP) | Workers Email / a tiny IMAP poller Worker |
+| Analytics (opens/clicks) | Analytics Engine or D1 rollups (the UI reads daily rollups) |
 
-## White-label guide
+---
 
-Everything brand-related lives in **Settings → Branding**:
+## Environment variables
 
-- **Brand name & tagline** — nav, page titles, footer, login screen
-- **Logo** — upload PNG/JPG/SVG/WebP (≤ 2 MB); reset returns to the bird-and-key mark
-- **Accent theme** — the logo's magenta→blue-violet gradient is the default
-  *Orchid*; four more presets re-tint buttons, charts, badges, switches and
-  gradients everywhere instantly
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_PATH` | `apps/web/data/melaj.db` | SQLite file (local / Docker) |
+| `DATABASE_URL` | — | `postgres://…` → **PostgreSQL** driver |
+| `DB_DRIVER` | auto | `d1` · `postgres` · `sqlite` (auto-detect otherwise) |
+| `MELAJ_SECRET` | random on first boot | auth cookie signing |
+| `PUBLIC_BASE_URL` | `http://localhost:3000` | absolute links (tracking, redirects) |
+| `QUEUE_MODE` | `inline` | `inline` (jobs table) · `queue` (BullMQ) |
+| `REDIS_URL` | `redis://localhost:6379` | BullMQ transport (auto-reverts to inline if down) |
+| `REACHER_URL` | — | Reacher HTTP API (Docker: `http://reacher:8080`) |
+| `RSPAMD_URL` | — | Rspamd HTTP (`:11334`) |
+| `SPAMASSASSIN_URL` | — | spamd protocol (`:783`) |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | — / 587 / false | real relay (compose points at Mailpit `1025`) |
+| `SMTP_USER` / `SMTP_PASS` | — | relay auth |
+| `TRACK_CLICKS` | `true` | wrap links with `/api/track/click` |
 
-## Architecture
+---
 
-```
-melaj/
-├── app/                  # Next.js 15 App Router
-│   ├── (app)/            #   authenticated pages (dashboard, campaigns, …)
-│   ├── api/              #   REST route handlers (auth, CRUD, send, verify)
-│   ├── login, signup
-│   └── globals.css       #   design system (Tailwind v4 + component layer)
-├── components/           # UI: top-nav, charts, tables, modals, forms
-├── lib/                  # db (SQLite), auth (scrypt + HMAC cookies), seed,
-│                         # send engine, email templates, formatting
-├── data/melaj.db         # SQLite database (auto-created + seeded)
-└── public/logo.png       # your logo
-```
+## Feature tour
 
-- **Stack:** Next.js 15 · React 19 · Tailwind CSS 4 · better-sqlite3
-- **Auth:** scrypt-hashed passwords, HMAC-signed httpOnly session cookies
-  (7 days), every API route guarded
-- **Fonts:** self-hosted DM Sans (no CDN needed)
-- **Zero external services** — runs fully offline on your own machine/server
+- **Verify** (`/verify`) — paste addresses, pick a contact list, or pull the recipients of a
+  campaign; live progress, per-check chips (syntax/disposable/role/catch-all/MX/SMTP…),
+  CSV export, auto-deduping of the current list. Inline mode returns instantly; queued mode
+  uses BullMQ/Cloudflare Queues.
+- **Inbox Lab** (`/inbox-lab`) — seed mailboxes per provider, one-click test send (real SMTP
+  via relay, EML landing in Mailpit locally), `.eml` upload → parse → verdicts
+  (`inbox/promo/spam/junk`) with placement history.
+- **Reports** (`/reports`) — every pre-send and inbox test result: letter grade, factor
+  bars (dns / authentication / spam / blacklists / content / headers), raw SpamAssassin +
+  Rspamd verdicts, check details, and the failing checks called out first.
+- **Campaigns** — drag-and-drop **email builder** (text/image/button/divider/placeholder
+  blocks, HTML mode, live preview), **A/B testing** with automatic 50/50 split + winner by
+  opens, **pre-send gate** (an analysis modal that must pass before `Send` unlocks),
+  **real SMTP send** with open tracking (1×1 pixel) and click tracking (302 redirect).
+- **White-label** — multi-tenant **brands** (create/switch in Settings): per-brand logo,
+  accent theme (live CSS-variable re-skin), tagline, **sender identity**, all routed by the
+  `melaj_brand` cookie. Nav, charts, buttons, badges follow the brand gradient.
+- **Contacts** — lists, tags, CSV import (`email,name`), search/filter/selection.
+- **Domains** — SPF/DKIM/DMARC/MX/NS/`_dmarc`/DKIM key detection + blacklist checks.
 
-## Where the real mail stack plugs in
+---
 
-Campaign *sending*, *DNS verification* and *engagement numbers* are simulated
-so the product is fully demoable without a mail server. To wire up a real
-BillionMail-style backend, replace these seams:
+## Engine fallback matrix (never fails to boot)
 
-| Simulated today | Swap for |
-|---|---|
-| `lib/send.js → sendCampaign()` | POST to your mail server's SMTP/API; keep the stats bookkeeping |
-| `app/api/domains/[id]/verify` | Real DNS lookup (SPF/DKIM/DMARC records) |
-| Seeded `stats` table + random open rates | Webhook/tracking-pixel events (opens, clicks, bounces) |
-| `lists` / `contacts` tables | Keep as-is — they're already your source of truth |
+| Feature | 1st choice | 2nd choice | Fallback |
+|---|---|---|---|
+| Address verification | Reacher HTTP | — | builtin (syntax/disposable/role/MX + SMTP probe) |
+| Spam score | Rspamd `/checkv2` | SpamAssassin `spamc` | 16-rule heuristic (≥5 → spam, ≥3 → suspicious) |
+| Database | D1 (Workers) | PostgreSQL | SQLite file (zero-dep, auto-created) |
+| Queue | BullMQ (Redis) | — | `jobs` table + inline execution |
+| SMTP | real relay (env) | — | simulated delivery → `.eml` for Inbox Lab |
 
-## Roadmap ideas
+## Roadmap
+- [ ] Cloudflare Queues wiring for 100K-scale verify batches (the interface exists in
+      `@melaj/web/lib/queue.js`)
+- [ ] IMAP seed-poller Worker (auto-download `.eml` from seed inboxes → `/api/inbox/tests/[id]/eml`)
+- [ ] Analytics Engine rollups for opens/clicks at Workers scale
+- [ ] Reputation API data (Google Postmaster, Microsoft SNDS) in the report factors
+- [ ] R2-backed uploads for logos and `.eml` archives
 
-- Drag-and-drop email builder (currently raw HTML + templates)
-- Real SMTP relay + open/click tracking pixels
-- Multi-tenant workspaces (one install, many white-label brands)
-- Webmail inbox (Roundcube-style), A/B testing, segmentation rules
+## License
+MIT — bring your own SMTP relay, DNS and seed accounts.

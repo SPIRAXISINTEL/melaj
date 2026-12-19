@@ -1,0 +1,19 @@
+{
+  "name": "@melaj/worker",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./handlers": "./src/handlers.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "dependencies": {
+    "@melaj/db": "*",
+    "@melaj/engines": "*",
+    "bullmq": "^5.34.0"
+  }
+}

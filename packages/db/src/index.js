@@ -1,0 +1,105 @@
+/* @melaj/db — one async client for three backends:
+ *
+ *   Cloudflare D1  … binding detected (wrangler.toml [[d1_databases]]) or DB_DRIVER=d1
+ *   PostgreSQL     … DATABASE_URL=postgres://…            (Docker / MailVerifier mode)
+ *   SQLite         … default, zero-dependency local boot   (data/melaj.db)
+ *
+ * All SQL in the app is written in the portable subset:
+ *   - "?" placeholders (postgres driver rewrites to $n)
+ *   - timestamps passed from JS (no datetime('now') in SQL)
+ *   - INSERT … RETURNING id for last-insert ids
+ */
+
+import { createSqliteDriver } from "./drivers/sqlite.js";
+import { createD1Driver, isD1Binding } from "./drivers/d1.js";
+import { createPostgresDriver } from "./drivers/postgres.js";
+
+const g = globalThis;
+
+/** Try to grab the D1 binding on Cloudflare (OpenNext injects context). */
+async function findD1Binding() {
+  if (isD1Binding(g.__MELAJ_D1)) return g.__MELAJ_D1;
+  try {
+    const mod = await import("@opennextjs/cloudflare");
+    if (typeof mod.getCloudflareContext === "function") {
+      const ctx = await mod.getCloudflareContext();
+      const binding = ctx?.env?.DB || ctx?.env?.MELAJ_DB;
+      if (isD1Binding(binding)) return binding;
+    }
+  } catch {
+    /* not on Cloudflare / package absent — fine */
+  }
+  if (isD1Binding(process.env.DB)) return process.env.DB;
+  return null;
+}
+
+async function createClient() {
+  const driver = (process.env.DB_DRIVER || "").toLowerCase();
+
+  if (driver === "d1" || (!driver && !process.env.DATABASE_URL)) {
+    const binding = await findD1Binding();
+    if (binding) return createD1Driver(binding);
+    if (driver === "d1") {
+      throw new Error("DB_DRIVER=d1 but no D1 binding found (wrangler.toml / context)");
+    }
+  }
+
+  if (process.env.DATABASE_URL?.startsWith("postgres")) {
+    return createPostgresDriver({ url: process.env.DATABASE_URL });
+  }
+
+  return createSqliteDriver({
+    path: process.env.DATABASE_PATH || "data/melaj.db",
+  });
+}
+
+let clientPromise;
+
+/** Singleton client — safe across hot reloads and concurrent first requests. */
+export function getClient() {
+  if (!clientPromise) {
+    clientPromise = createClient().catch((e) => {
+      clientPromise = null; // allow retry on next request
+      throw e;
+    });
+  }
+  return clientPromise;
+}
+
+/** Run the dialect-correct schema (idempotent). SQL is bundled as a string
+ *  (src/schema.js) so this works on Cloudflare Workers where there is no fs. */
+export async function ensureSchema() {
+  const client = await getClient();
+  const { SCHEMA_SQLITE, SCHEMA_POSTGRES } = await import("./schema.js");
+  const sql = client.dialect === "postgres" ? SCHEMA_POSTGRES : SCHEMA_SQLITE;
+
+  // statements are separated by ";\n" and no ';' occurs inside them
+  const statements = sql
+    .split(/;\s*(?:\r?\n|$)/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const stmt of statements) await client.exec(stmt);
+  return client;
+}
+
+/** Add columns that were introduced after the table was first created. */
+export async function ensureColumns(table, wanted) {
+  const client = await getClient();
+  let existing;
+  if (client.dialect === "postgres") {
+    const rows = await client.all(
+      "SELECT column_name FROM information_schema.columns WHERE table_name = ?",
+      [table]
+    );
+    existing = new Set(rows.map((r) => r.column_name));
+  } else {
+    const rows = await client.all(`PRAGMA table_info(${table})`);
+    existing = new Set(rows.map((r) => r.name));
+  }
+  for (const [col, ddl] of Object.entries(wanted)) {
+    if (!existing.has(col)) await client.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${ddl}`);
+  }
+  return client;
+}
+
+export { createSqliteDriver, createD1Driver, createPostgresDriver };

@@ -1,0 +1,109 @@
+# ============================================================
+# Melaj — full stack with the real analysis engines
+#
+#   docker compose up -d
+#   → web on http://localhost:3000  (demo@melaj.app / demo1234)
+#
+# Services: web · worker · redis · reacher · rspamd · spamassassin · mailpit
+# Optional : postgres  (docker compose --profile postgres up -d)
+# ============================================================
+x-app-env: &app-env
+  # --- database: sqlite by default; switch to postgres with the profile ---
+  DB_DRIVER: ""                 # empty → auto (sqlite file)
+  DATABASE_PATH: /data/melaj.db
+  # DATABASE_URL: postgres://melaj:melaj@postgres:5432/melaj   # + profile postgres
+  MELAJ_SECRET: ${MELAJ_SECRET:-change-me-please-use-a-long-random-string}
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+
+  # --- queue: bullmq when redis is up ---
+  QUEUE_MODE: queue
+  REDIS_URL: redis://redis:6379
+
+  # --- engines (all optional — builtin fallbacks always exist) ---
+  REACHER_URL: http://reacher:8080
+  RSPAMD_URL: http://rspamd:11334
+  SPAMASSASSIN_URL: http://spamassassin:783
+
+  # --- real SMTP relay: point at mailpit for local testing, or your MTA ---
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  SMTP_SECURE: "false"
+  SMTP_USER: ""
+  SMTP_PASS: ""
+  TRACK_CLICKS: "true"
+
+services:
+  web:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      <<: *app-env
+    volumes:
+      - melaj-data:/data
+      - melaj-uploads:/repo/apps/web/public/uploads
+    depends_on:
+      - redis
+      - mailpit
+    restart: unless-stopped
+
+  worker:
+    build: .
+    command: ["npm", "run", "worker"]
+    environment:
+      <<: *app-env
+    volumes:
+      - melaj-data:/data
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  # Reacher — SMTP verification API (github.com/reacherhq/check-if-email-exists)
+  reacher:
+    image: reacherhq/backend:latest
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  # Rspamd — spam scoring via HTTP /checkv2
+  rspamd:
+    image: rspamd/rspamd:latest
+    restart: unless-stopped
+
+  # SpamAssassin — spamd protocol on :783 (axllent image, made for this)
+  spamassassin:
+    image: axllent/spamassassin
+    restart: unless-stopped
+
+  # Mailpit — local SMTP sink + web UI (http://localhost:8025)
+  # Lets you exercise the REAL SMTP relay + open/click tracking end-to-end.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI
+    restart: unless-stopped
+
+  # Optional PostgreSQL (Docker/MailVerifier mode) — start with:
+  #   docker compose --profile postgres up -d
+  # then set DATABASE_URL in x-app-env and DB_DRIVER=postgres
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: melaj
+      POSTGRES_PASSWORD: melaj
+      POSTGRES_DB: melaj
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  melaj-data:
+  melaj-uploads:
+  pgdata:
