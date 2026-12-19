@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb, getActiveBrand, isoNow } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { ACCENTS } from "@/lib/util";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { ACCENTS, isValidEmail } from "@/lib/util";
 const FIELDS = [
   "name",
   "tagline",
@@ -62,7 +60,7 @@ export async function POST(request) {
       return NextResponse.json({ error: "Brand name cannot be empty" }, { status: 400 });
     if (key === "accent" && !ACCENTS[value])
       return NextResponse.json({ error: "Unknown accent" }, { status: 400 });
-    if (["sender_email", "reply_to", "support_email"].includes(key) && value && !EMAIL_RE.test(value))
+    if (["sender_email", "reply_to", "support_email"].includes(key) && value && !isValidEmail(value))
       return NextResponse.json({ error: `Invalid email for ${key.replace("_", " ")}` }, { status: 400 });
     if (key === "logo_path" && value && (!value.startsWith("/") || value.startsWith("//")))
       return NextResponse.json({ error: "Invalid logo path" }, { status: 400 });

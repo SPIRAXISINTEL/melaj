@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb, isoNow } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { isValidEmail } from "@/lib/util";
 
 export async function POST(request) {
   const user = await getCurrentUser();
@@ -26,7 +25,7 @@ export async function POST(request) {
   const skipped = [];
   for (const item of items) {
     const email = String(item.email || "").trim().toLowerCase();
-    if (!EMAIL_RE.test(email)) {
+    if (!isValidEmail(email)) {
       skipped.push(item.email || "(empty)");
       continue;
     }

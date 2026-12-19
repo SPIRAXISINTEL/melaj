@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb, isoNow } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { isValidEmail } from "@/lib/util";
 
 /* Seed accounts for inbox placement testing (Gmail / Outlook / Yahoo / AOL). */
 
@@ -23,7 +24,7 @@ export async function POST(request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
   const email = String(body.email || "").trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+  if (!isValidEmail(email))
     return NextResponse.json({ error: "Enter a valid seed email" }, { status: 400 });
 
   const provider = String(body.provider || "custom").toLowerCase();

@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { getDb, isoNow } from "@/lib/db";
 import { getCurrentUser, verifyPassword } from "@/lib/auth";
 import { createSalt, hashPassword } from "@/lib/password";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { isValidEmail } from "@/lib/util";
 
 export async function POST(request) {
   const user = await getCurrentUser();
@@ -25,7 +24,7 @@ export async function POST(request) {
     typeof body.email === "string" ? body.email.trim().toLowerCase() : row.email;
 
   if (!name) return NextResponse.json({ error: "Name cannot be empty" }, { status: 400 });
-  if (!EMAIL_RE.test(email))
+  if (!isValidEmail(email))
     return NextResponse.json({ error: "Enter a valid email" }, { status: 400 });
 
   const dupe = await db.get("SELECT id FROM users WHERE email = ? AND id != ?", [

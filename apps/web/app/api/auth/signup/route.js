@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getDb, isoNow } from "@/lib/db";
 import { createSalt, hashPassword } from "@/lib/password";
 import { signSession, SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth";
+import { isValidEmail } from "@/lib/util";
 
 export async function POST(request) {
   let body;
@@ -16,7 +17,7 @@ export async function POST(request) {
   const password = String(body.password || "");
 
   if (!name) return NextResponse.json({ error: "Name is required" }, { status: 400 });
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+  if (!isValidEmail(email))
     return NextResponse.json({ error: "Enter a valid email" }, { status: 400 });
   if (password.length < 6)
     return NextResponse.json({ error: "Password must be at least 6 characters" }, { status: 400 });

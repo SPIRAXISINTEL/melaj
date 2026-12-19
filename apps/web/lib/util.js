@@ -52,6 +52,43 @@ export function delta(current, previous) {
 }
 
 /* accent presets derived from the Melaj logo gradient */
+/**
+ * Email validation — deliberately REGEX-FREE (linear time).
+ *
+ * CodeQL flags the usual `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` as a *polynomial*
+ * regular expression: the quantified classes overlap the literal dots, so a
+ * crafted input forces quadratic backtracking. This validator scans the
+ * string once instead — same leniency, no ReDoS surface, no dependencies.
+ */
+export function isValidEmail(v) {
+  if (typeof v !== "string") return false;
+  const len = v.length;
+  if (len < 5 || len > 254) return false; // RFC 5321 line limits
+
+  const at = v.indexOf("@");
+  if (at < 1 || at !== v.lastIndexOf("@") || at > 64) return false; // one @, local ≤ 64
+
+  const local = v.slice(0, at);
+  const domain = v.slice(at + 1);
+  if (domain.length < 3 || domain.length > 253) return false;
+
+  // local part: no whitespace/control chars, no leading/trailing/double dots
+  if (/[\s\x00-\x1f\x7f]/.test(local)) return false;
+  if (local.startsWith(".") || local.endsWith(".") || local.includes("..")) return false;
+
+  // domain: no edge/double dots, must have a TLD separator
+  if (domain.startsWith(".") || domain.endsWith(".") || domain.includes("..")) return false;
+  if (!domain.includes(".")) return false;
+
+  // each label: letters (incl. unicode), digits, hyphens — no edge hyphens, ≤ 63
+  for (const label of domain.split(".")) {
+    if (!label || label.length > 63) return false;
+    if (label.startsWith("-") || label.endsWith("-")) return false;
+    if (!/^[A-Za-z0-9\p{L}-]+$/u.test(label)) return false;
+  }
+  return true;
+}
+
 export const ACCENTS = {
   orchid: { label: "Orchid", from: "#e93bf5", to: "#4b4bf6", solid: "#7c3af6" },
   fuchsia: { label: "Fuchsia", from: "#f43fb5", to: "#a21caf", solid: "#d926a9" },
