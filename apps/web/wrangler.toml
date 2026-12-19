@@ -9,6 +9,8 @@ main = ".open-next/worker.js"
 [assets]
 directory = ".open-next/assets"
 binding = "ASSETS"
+[observability]
+enabled = true
 
 # ---- D1 database (Cloudflare's SQLite) ----
 [[d1_databases]]
