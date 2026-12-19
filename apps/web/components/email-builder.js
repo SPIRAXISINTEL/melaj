@@ -49,8 +49,27 @@ const DEFAULT_BLOCKS = [
 ];
 
 export function generateHtml(blocks) {
+  /* esc: HTML-escape including QUOTES — attribute values (src/href/alt) are
+   * wrapped in double quotes, so an unescaped `"` would break out of the
+   * attribute (CodeQL: incomplete HTML attribute sanitization). */
   const esc = (s) =>
-    String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  /* Only safe URL schemes may reach href/src — blocks javascript:, data:,
+   * vbscript: and other XSS vectors even if a quote were ever bypassed. */
+  const safeUrl = (u) => {
+    const v = String(u || "").trim();
+    if (!v) return "#";
+    if (/^(https?:|mailto:|tel:)/i.test(v)) return v;
+    if (/^[/#]/.test(v) || !/^[a-z][a-z0-9+.-]*:/i.test(v)) return v; // relative / plain
+    return "#";
+  };
+
   const body = blocks
     .map((b) => {
       switch (b.type) {
@@ -59,9 +78,9 @@ export function generateHtml(blocks) {
         case "text":
           return `<p style="font-size:15px;line-height:1.65;color:#4a4857;margin:10px 0">${esc(b.text)}</p>`;
         case "image":
-          return `<img src="${esc(b.src)}" alt="${esc(b.alt)}" width="560" style="display:block;width:100%;max-width:560px;border-radius:12px;margin:14px 0" />`;
+          return `<img src="${esc(safeUrl(b.src))}" alt="${esc(b.alt)}" width="560" style="display:block;width:100%;max-width:560px;border-radius:12px;margin:14px 0" />`;
         case "button":
-          return `<p style="margin:18px 0"><a href="${esc(b.href)}" style="display:inline-block;background:${GRAD};color:#fff;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700">${esc(b.text)}</a></p>`;
+          return `<p style="margin:18px 0"><a href="${esc(safeUrl(b.href))}" style="display:inline-block;background:${GRAD};color:#fff;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700">${esc(b.text)}</a></p>`;
         case "divider":
           return `<hr style="border:none;border-top:1px solid #ececf3;margin:20px 0" />`;
         case "footer":

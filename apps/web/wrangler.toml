@@ -26,10 +26,10 @@ main = ".open-next/worker.js"
 directory = ".open-next/assets"
 binding = "ASSETS"
 
-# ---- D1 database (Cloudflare's SQLite) ----
+# ---- D1 database (Cloudflare's SQLite) — name is ALWAYS lowercase: melaj ----
 [[d1_databases]]
 binding = "DB"
-database_name = "MELAJ"
+database_name = "melaj"
 database_id = "e6331155-19be-4afc-a3f9-cc52ec7c65a5"
 
 # ---- R2 bucket for uploaded logos (white-label) ----

@@ -96,15 +96,15 @@ docker compose --profile postgres up -d   # + set DATABASE_URL / DB_DRIVER=postg
 ### C. Cloudflare Workers + D1  *(the `wrangler.toml` in `apps/web/` has the same steps)*
 
 > **Requirements:** Node **≥ 22.19** (wrangler 4.x needs it) and ≥ 4 GB RAM for the
-> worker-bundling step. Your D1 database **MELAJ** is already wired in `wrangler.toml`
-> (`e6331155-19be-4afc-a3f9-cc52ec7c65a5`).
+> worker-bundling step. Your D1 database **melaj** (lowercase) is already wired in `wrangler.toml`
+> (`e6331155-19be-4afc-a3f9-cc52ec7c65a5` — name always lowercase `melaj`).
 
 ```bash
 cd apps/web
 
 # 1. create the schema (packages/db/schema.sql — written for D1; verified against
-#    the local D1 engine with `wrangler d1 execute MELAJ --local`)
-npx wrangler d1 execute MELAJ --remote --file=../../packages/db/schema.sql
+#    the local D1 engine with `wrangler d1 execute melaj --local`)
+npx wrangler d1 execute melaj --remote --file=../../packages/db/schema.sql
 
 # 2. R2 bucket for white-label logo uploads
 npx wrangler r2 bucket create melaj-assets
@@ -121,7 +121,7 @@ npx wrangler custom-domain add melaj.example.com
 
 Local Workers preview (uses `.dev.vars`, local D1 state under `.wrangler/`):
 ```bash
-npx wrangler d1 execute MELAJ --local --file=../../packages/db/schema.sql
+npx wrangler d1 execute melaj --local --file=../../packages/db/schema.sql
 npm run preview      # → http://localhost:8787
 ```
 **What runs where:** the Next.js app (dashboard + REST API) deploys to Workers via
