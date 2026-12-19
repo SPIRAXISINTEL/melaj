@@ -1,0 +1,220 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "./toast";
+import { TEMPLATES } from "@/lib/templates";
+
+export default function CampaignForm({ lists, defaults, initialBody = "" }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState("");
+  const [form, setForm] = useState({
+    name: "",
+    subject: "",
+    from_name: defaults.sender_name || "",
+    from_email: defaults.sender_email || "",
+    list_id: lists[0]?.id || "",
+    body: initialBody || TEMPLATES[0].body,
+    mode: "draft",
+    scheduled_at: "",
+  });
+  const [error, setError] = useState("");
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  async function submit(mode) {
+    setBusy(mode);
+    setError("");
+    try {
+      const res = await fetch("/api/campaigns", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, mode }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not create campaign");
+      toast(
+        mode === "now"
+          ? "Campaign created and sent 🚀"
+          : mode === "schedule"
+            ? "Campaign scheduled ⏰"
+            : "Draft saved",
+        "success"
+      );
+      router.push(`/campaigns/${data.id}`);
+      router.refresh();
+    } catch (e) {
+      setError(e.message);
+      setBusy("");
+    }
+  }
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      {/* main */}
+      <div className="space-y-5">
+        <section className="card card-pad">
+          <h2 className="section-title mb-4">Campaign details</h2>
+          <div className="space-y-4">
+            <div>
+              <label className="label">Campaign name</label>
+              <input
+                className="input"
+                placeholder="December Newsletter"
+                value={form.name}
+                onChange={set("name")}
+                required
+              />
+            </div>
+            <div>
+              <label className="label">Subject line</label>
+              <input
+                className="input"
+                placeholder="What's new this month ✨"
+                value={form.subject}
+                onChange={set("subject")}
+                required
+              />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="label">From name</label>
+                <input className="input" value={form.from_name} onChange={set("from_name")} />
+              </div>
+              <div>
+                <label className="label">From email</label>
+                <input
+                  type="email"
+                  className="input"
+                  value={form.from_email}
+                  onChange={set("from_email")}
+                />
+              </div>
+            </div>
+            <div>
+              <label className="label">Audience list</label>
+              <select className="select" value={form.list_id} onChange={set("list_id")}>
+                <option value="">All subscribed contacts</option>
+                {lists.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name} ({l.contact_count})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section className="card card-pad">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="section-title">Email content</h2>
+              <p className="section-sub">HTML body — start from a template or write your own.</p>
+            </div>
+            <select
+              className="select !w-auto !py-2 text-xs font-bold"
+              value=""
+              onChange={(e) => {
+                const t = TEMPLATES.find((x) => x.id === e.target.value);
+                if (t) {
+                  setForm({ ...form, body: t.body });
+                  toast(`Loaded “${t.name}” template`);
+                }
+              }}
+            >
+              <option value="">Start from template…</option>
+              {TEMPLATES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <textarea
+            className="textarea !min-h-[300px]"
+            value={form.body}
+            onChange={set("body")}
+            spellCheck={false}
+          />
+        </section>
+      </div>
+
+      {/* right rail */}
+      <div className="space-y-5 lg:sticky lg:top-24 lg:self-start">
+        <section className="card card-pad">
+          <h2 className="section-title mb-4">Delivery</h2>
+          <div className="space-y-2.5">
+            {[
+              { id: "draft", label: "Save as draft", desc: "Finish it later from the list" },
+              { id: "schedule", label: "Schedule", desc: "Send automatically at a set time" },
+              { id: "now", label: "Send now", desc: "Deliver immediately to the audience" },
+            ].map((opt) => (
+              <label
+                key={opt.id}
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${
+                  form.mode === opt.id
+                    ? "border-transparent bg-[#faf7ff]"
+                    : "border-line hover:border-[#dcd9ee]"
+                }`}
+                style={
+                  form.mode === opt.id
+                    ? { boxShadow: "inset 0 0 0 2px var(--color-brand)" }
+                    : undefined
+                }
+              >
+                <input
+                  type="radio"
+                  name="mode"
+                  className="mt-1 accent-[var(--color-brand)]"
+                  checked={form.mode === opt.id}
+                  onChange={() => setForm({ ...form, mode: opt.id })}
+                />
+                <span>
+                  <span className="block text-[13px] font-bold text-ink">{opt.label}</span>
+                  <span className="block text-xs text-muted">{opt.desc}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+
+          {form.mode === "schedule" && (
+            <div className="mt-3">
+              <label className="label">Send at</label>
+              <input
+                type="datetime-local"
+                className="input"
+                value={form.scheduled_at}
+                onChange={set("scheduled_at")}
+                required={form.mode === "schedule"}
+              />
+            </div>
+          )}
+
+          {error && (
+            <p className="mt-3 rounded-xl bg-[#ffeef2] px-3.5 py-2.5 text-sm font-medium text-[#d01e45]">
+              {error}
+            </p>
+          )}
+
+          <button
+            onClick={() => submit(form.mode)}
+            disabled={!!busy}
+            className="btn btn-primary mt-4 w-full"
+          >
+            {busy
+              ? "Working…"
+              : form.mode === "now"
+                ? "Create & send now"
+                : form.mode === "schedule"
+                  ? "Schedule campaign"
+                  : "Save draft"}
+          </button>
+          <p className="mt-3 text-center text-[11px] leading-relaxed text-muted">
+            Sending runs on your own mail server — no per-email fees, no
+            provider lock-in.
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}
