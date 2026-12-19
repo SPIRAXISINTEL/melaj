@@ -1,20 +1,5 @@
 # ============================================================
 # Melaj on Cloudflare Workers (via @opennextjs/cloudflare)
-#
-# Deploy steps — run from apps/web/ :
-#
-#   1. npx wrangler d1 create melaj-db
-#        → copy the database_id below
-#   2. npx wrangler d1 execute melaj-db --remote --file=../../packages/db/schema.sql
-#   3. npx wrangler secret put MELAJ_SECRET          # long random string
-#   4. (optional) npx wrangler queues create melaj-jobs
-#   5. npm run deploy        # = opennextjs-cloudflare build && deploy
-#   6. npx wrangler custom-domain add melaj.example.com   # or routes below
-#
-# The D1 binding is picked up automatically by @melaj/db
-# (getCloudflareContext → env.DB) — no code changes needed.
-# QUEUE_MODE stays "inline" on Workers (serverless); for 100K-scale
-# batches move the verify pipeline to Cloudflare Queues — see README.
 # ============================================================
 name = "melaj"
 compatibility_date = "2026-12-19"
@@ -35,9 +20,12 @@ database_id = "e6331155-19be-4afc-a3f9-cc52ec7c65a5"
 DB_DRIVER = "d1"
 QUEUE_MODE = "inline"
 TRACK_CLICKS = "true"
-PUBLIC_BASE_URL = "https://melaj.ondmatech.workers.dev   # set after first deploy
-# REACHER_URL / RSPAMD_URL / SPAMASSASSIN_URL → point at your Docker engines
-# SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS → wrangler secret put SMTP_PASS
+PUBLIC_BASE_URL = "https://melaj.ondmatech.workers.dev"
+
+# ---- Optional: external engines (uncomment when you have them) ----
+# REACHER_URL = "https://reacher.yourdomain.com"
+# RSPAMD_URL = "https://rspamd.yourdomain.com"
+# SPAMASSASSIN_URL = "https://spam.yourdomain.com"
 
 # ---- Custom domain (uncomment and adjust) ----
 # [[routes]]
