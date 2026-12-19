@@ -17,7 +17,7 @@
 # batches move the verify pipeline to Cloudflare Queues — see README.
 # ============================================================
 name = "melaj"
-compatibility_date = "2025-06-01"
+compatibility_date = "2026-12-19"
 compatibility_flags = ["nodejs_compat"]
 main = ".open-next/worker.js"
 
