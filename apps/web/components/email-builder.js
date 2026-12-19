@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 /* Drag-and-drop email builder — block-based, zero dependencies.
    Reorder with drag (or the ↑↓ buttons), edit inline, live preview. */
 
-const GRAD = "linear-gradient(135deg,#e93bf5,#7c3af6 55%,#4b4bf6)";
+const GRAD = "linear-gradient(135deg,#e93bf5,var(--color-brand) 55%,var(--color-brand-to))";
 
 const PALETTE = [
   { type: "header", label: "Header" },
@@ -74,17 +74,17 @@ export function generateHtml(blocks) {
     .map((b) => {
       switch (b.type) {
         case "header":
-          return `<h1 style="font-size:28px;margin:8px 0 4px;color:#17161f">${esc(b.text)}</h1>`;
+          return `<h1 style="font-size:28px;margin:8px 0 4px;color:var(--color-ink)">${esc(b.text)}</h1>`;
         case "text":
-          return `<p style="font-size:15px;line-height:1.65;color:#4a4857;margin:10px 0">${esc(b.text)}</p>`;
+          return `<p style="font-size:15px;line-height:1.65;color:var(--color-ink-soft);margin:10px 0">${esc(b.text)}</p>`;
         case "image":
           return `<img src="${esc(safeUrl(b.src))}" alt="${esc(b.alt)}" width="560" style="display:block;width:100%;max-width:560px;border-radius:12px;margin:14px 0" />`;
         case "button":
           return `<p style="margin:18px 0"><a href="${esc(safeUrl(b.href))}" style="display:inline-block;background:${GRAD};color:#fff;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700">${esc(b.text)}</a></p>`;
         case "divider":
-          return `<hr style="border:none;border-top:1px solid #ececf3;margin:20px 0" />`;
+          return `<hr style="border:none;border-top:1px solid var(--color-line);margin:20px 0" />`;
         case "footer":
-          return `<p style="font-size:12px;color:#8b899b;text-align:center;margin-top:24px">${esc(b.text)}</p>`;
+          return `<p style="font-size:12px;color:var(--color-muted);text-align:center;margin-top:24px">${esc(b.text)}</p>`;
         default:
           return "";
       }
@@ -155,7 +155,7 @@ export default function EmailBuilder({ onChange, initialHtml }) {
           <button
             key={p.type}
             onClick={() => add(p.type)}
-            className="w-full rounded-lg border border-line bg-white px-2.5 py-2 text-left text-xs font-bold text-ink-soft transition hover:border-[var(--color-brand)] hover:text-ink"
+            className="w-full rounded-lg border border-line bg-surface px-2.5 py-2 text-left text-xs font-bold text-ink-soft transition hover:border-[var(--color-brand)] hover:text-ink"
           >
             + {p.label}
           </button>
@@ -174,8 +174,8 @@ export default function EmailBuilder({ onChange, initialHtml }) {
             onDragStart={() => setDragIdx(i)}
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => onDrop(i)}
-            className={`group rounded-xl border bg-white p-3 transition ${
-              dragIdx === i ? "opacity-40" : "border-line hover:border-[#dcd9ee]"
+            className={`group rounded-xl border bg-surface p-3 transition ${
+              dragIdx === i ? "opacity-40" : "border-line hover:border-[var(--color-line-strong)]"
             }`}
           >
             <div className="mb-2 flex items-center gap-2">
@@ -274,7 +274,7 @@ export default function EmailBuilder({ onChange, initialHtml }) {
         <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted">
           Live preview
         </p>
-        <div className="h-[380px] overflow-hidden rounded-xl border border-line bg-[#f6f6fb]">
+        <div className="h-[380px] overflow-hidden rounded-xl border border-line bg-[var(--color-hover)]">
           <iframe
             title="Email preview"
             srcDoc={preview}
@@ -301,8 +301,8 @@ function IconBtn({ children, onClick, label, danger }) {
       aria-label={label}
       className={`flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-bold transition ${
         danger
-          ? "text-muted hover:bg-[#ffeef2] hover:text-[#e11d48]"
-          : "text-muted hover:bg-[#f1f0f8] hover:text-ink"
+          ? "text-muted hover:bg-[var(--color-fail-bg)] hover:text-[var(--color-danger)]"
+          : "text-muted hover:bg-[var(--color-hover)] hover:text-ink"
       }`}
     >
       {children}

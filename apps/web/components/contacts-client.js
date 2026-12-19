@@ -8,10 +8,10 @@ import { toast } from "./toast";
 function Modal({ title, sub, onClose, children }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay)] p-4 backdrop-blur-[2px]"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="fade-up w-full max-w-md rounded-2xl border border-line bg-white shadow-2xl">
+      <div className="fade-up w-full max-w-md rounded-2xl border border-line bg-surface shadow-2xl">
         <div className="flex items-start justify-between border-b border-line px-5 py-4">
           <div>
             <h3 className="text-base font-bold tracking-tight">{title}</h3>
@@ -19,7 +19,7 @@ function Modal({ title, sub, onClose, children }) {
           </div>
           <button
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-[#f1f0f8] hover:text-ink"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-[var(--color-hover)] hover:text-ink"
             aria-label="Close"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -269,7 +269,7 @@ export default function ContactsClient({ lists, contacts, total, initialImport }
             </h2>
             <button
               onClick={() => setModal("newList")}
-              className="flex h-6 w-6 items-center justify-center rounded-md text-muted hover:bg-[#f1f0f8] hover:text-ink"
+              className="flex h-6 w-6 items-center justify-center rounded-md text-muted hover:bg-[var(--color-hover)] hover:text-ink"
               aria-label="New list"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-3.5 w-3.5">
@@ -282,7 +282,7 @@ export default function ContactsClient({ lists, contacts, total, initialImport }
               <button
                 onClick={() => { setListId(null); setSelected(new Set()); }}
                 className={`group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-semibold transition ${
-                  listId === null ? "bg-[#f1f0f7] text-ink" : "text-ink-soft hover:bg-[#f6f6fb]"
+                  listId === null ? "bg-[var(--color-hover)] text-ink" : "text-ink-soft hover:bg-[var(--color-hover)]"
                 }`}
               >
                 <span
@@ -304,10 +304,10 @@ export default function ContactsClient({ lists, contacts, total, initialImport }
                 <button
                   onClick={() => { setListId(l.id); setSelected(new Set()); }}
                   className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 pr-7 text-[13px] font-semibold transition ${
-                    listId === l.id ? "bg-[#f1f0f7] text-ink" : "text-ink-soft hover:bg-[#f6f6fb]"
+                    listId === l.id ? "bg-[var(--color-hover)] text-ink" : "text-ink-soft hover:bg-[var(--color-hover)]"
                   }`}
                 >
-                  <span className="flex h-6 w-6 flex-none items-center justify-center rounded-md bg-[#eef0ff] text-[11px] text-[#4b4bf6]">
+                  <span className="flex h-6 w-6 flex-none items-center justify-center rounded-md bg-[color-mix(in_srgb,var(--color-brand)_10%,var(--color-surface))] text-[11px] text-[var(--color-brand-to)]">
                     ▣
                   </span>
                   <span className="truncate">{l.name}</span>
@@ -317,7 +317,7 @@ export default function ContactsClient({ lists, contacts, total, initialImport }
                 </button>
                 <button
                   onClick={() => deleteList(l)}
-                  className="absolute right-1.5 top-1/2 hidden h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-muted hover:bg-[#ffeef2] hover:text-[#e11d48] group-hover:flex"
+                  className="absolute right-1.5 top-1/2 hidden h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-muted hover:bg-[var(--color-fail-bg)] hover:text-[var(--color-danger)] group-hover:flex"
                   aria-label={`Delete ${l.name}`}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3 w-3">
@@ -394,13 +394,13 @@ export default function ContactsClient({ lists, contacts, total, initialImport }
             style={{ background: "linear-gradient(115deg, var(--color-brand-from), var(--color-brand-to))" }}
           >
             <span>{selected.size} selected</span>
-            <button onClick={() => exportCsv(rows.filter((r) => selected.has(r.id)))} className="ml-auto rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold hover:bg-white/25">
+            <button onClick={() => exportCsv(rows.filter((r) => selected.has(r.id)))} className="ml-auto rounded-full bg-surface/15 px-3 py-1.5 text-xs font-bold hover:bg-surface/25">
               Export selected
             </button>
-            <button onClick={() => setSelected(new Set())} className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold hover:bg-white/25">
+            <button onClick={() => setSelected(new Set())} className="rounded-full bg-surface/15 px-3 py-1.5 text-xs font-bold hover:bg-surface/25">
               Clear
             </button>
-            <button onClick={removeSelected} className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#e11d48] hover:bg-white/90">
+            <button onClick={removeSelected} className="rounded-full bg-surface px-3 py-1.5 text-xs font-bold text-[var(--color-danger)] hover:bg-surface/90">
               Delete
             </button>
           </div>
@@ -443,7 +443,7 @@ export default function ContactsClient({ lists, contacts, total, initialImport }
                   {rows.map((c) => {
                     const st = STATUS_META[c.status] || STATUS_META.subscribed;
                     return (
-                      <tr key={c.id} className={selected.has(c.id) ? "bg-[#faf7ff]" : ""}>
+                      <tr key={c.id} className={selected.has(c.id) ? "bg-[var(--color-active)]" : ""}>
                         <td>
                           <input
                             type="checkbox"
@@ -506,7 +506,7 @@ export default function ContactsClient({ lists, contacts, total, initialImport }
                           <div className="flex justify-end">
                             <button
                               onClick={() => removeOne(c)}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-[#ffeef2] hover:text-[#e11d48]"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-[var(--color-fail-bg)] hover:text-[var(--color-danger)]"
                               aria-label={`Delete ${c.email}`}
                             >
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
@@ -614,7 +614,7 @@ export default function ContactsClient({ lists, contacts, total, initialImport }
             </div>
             <div>
               <label className="label">CSV file</label>
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-[#fbfbfe] px-4 py-5 text-center text-xs font-semibold text-ink-soft transition hover:border-[var(--color-brand)] hover:bg-[#faf7ff]">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-[var(--color-hover)] px-4 py-5 text-center text-xs font-semibold text-ink-soft transition hover:border-[var(--color-brand)] hover:bg-[var(--color-active)]">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
                   <path d="M12 16V5m0 0L8 9m4-4 4 4" strokeLinecap="round" strokeLinejoin="round" />
                   <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" strokeLinecap="round" />

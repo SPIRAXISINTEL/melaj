@@ -196,7 +196,7 @@ export default function CampaignsTable({ campaigns }) {
                       <button
                         onClick={() => remove(c)}
                         disabled={busyId === c.id}
-                        className="btn btn-ghost !px-2 !py-2 text-muted hover:!text-[#e11d48]"
+                        className="btn btn-ghost !px-2 !py-2 text-muted hover:!text-[var(--color-danger)]"
                         aria-label="Delete campaign"
                       >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">

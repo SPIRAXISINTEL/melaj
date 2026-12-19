@@ -116,6 +116,19 @@ export default function TopNav({ user, settings, brands = [] }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [brandOpen, setBrandOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [theme, setTheme] = useState("light");
+
+  // sync icon with the applied theme after mount (cookie/OS set it in <head>)
+  useEffect(() => {
+    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+  }, []);
+
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    document.cookie = `melaj_theme=${next};path=/;max-age=31536000;samesite=lax`;
+    setTheme(next);
+  }
   const profileRef = useRef(null);
   const brandRef = useRef(null);
   const brand = settings.brand_name || settings.name;
@@ -176,17 +189,17 @@ export default function TopNav({ user, settings, brands = [] }) {
     href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-white/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-line bg-surface/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-4">
         {/* brand switcher (multi-tenant) */}
         <div className="relative flex-none" ref={brandRef}>
           <button
             onClick={() => setBrandOpen((v) => !v)}
-            className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition hover:bg-[#f6f6fb]"
+            className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition hover:bg-[var(--color-hover)]"
             aria-label="Switch brand"
             aria-expanded={brandOpen}
           >
-            <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-[11px] bg-white ring-1 ring-line shadow-sm">
+            <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-[11px] bg-surface ring-1 ring-line shadow-sm">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={logo} alt="" className="h-full w-full object-cover" />
             </span>
@@ -198,7 +211,7 @@ export default function TopNav({ user, settings, brands = [] }) {
             </svg>
           </button>
           {brandOpen && (
-            <div className="fade-up absolute left-0 top-12 z-50 w-60 overflow-hidden rounded-2xl border border-line bg-white shadow-2xl">
+            <div className="fade-up absolute left-0 top-12 z-50 w-60 overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
               <p className="border-b border-line px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-muted">
                 White-label brands
               </p>
@@ -209,8 +222,8 @@ export default function TopNav({ user, settings, brands = [] }) {
                     onClick={() => switchBrand(b.id)}
                     className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${
                       b.id === settings.id
-                        ? "bg-[#f6f6fb] text-ink"
-                        : "text-ink-soft hover:bg-[#f6f6fb] hover:text-ink"
+                        ? "bg-[var(--color-hover)] text-ink"
+                        : "text-ink-soft hover:bg-[var(--color-hover)] hover:text-ink"
                     }`}
                   >
                     <span
@@ -229,7 +242,7 @@ export default function TopNav({ user, settings, brands = [] }) {
               </div>
               <Link
                 href="/settings"
-                className="block border-t border-line px-4 py-2.5 text-xs font-bold text-ink-soft hover:bg-[#f6f6fb] hover:text-ink"
+                className="block border-t border-line px-4 py-2.5 text-xs font-bold text-ink-soft hover:bg-[var(--color-hover)] hover:text-ink"
               >
                 + Create / manage brands
               </Link>
@@ -275,12 +288,46 @@ export default function TopNav({ user, settings, brands = [] }) {
             </div>
           </form>
 
-          <span className="hidden rounded-full border border-line bg-white px-2.5 py-1.5 text-[11px] font-bold text-ink-soft xl:inline-flex">
+          <span className="hidden rounded-full border border-line bg-surface px-2.5 py-1.5 text-[11px] font-bold text-ink-soft xl:inline-flex">
             ENG
           </span>
 
+          {/* black / light theme toggle */}
           <button
-            className="relative hidden h-9 w-9 items-center justify-center rounded-full text-ink-soft hover:bg-[#f1f0f8] md:flex"
+            onClick={toggleTheme}
+            className="relative hidden h-9 w-9 items-center justify-center rounded-full text-ink-soft hover:bg-[var(--color-hover)] md:flex"
+            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            title={theme === "dark" ? "Light mode" : "Dark mode"}
+          >
+            {theme === "dark" ? (
+              <svg
+                viewBox="0 0 24 24"
+                className="h-[18px] w-[18px]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19" />
+              </svg>
+            ) : (
+              <svg
+                viewBox="0 0 24 24"
+                className="h-[18px] w-[18px]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+              </svg>
+            )}
+          </button>
+
+          <button
+            className="relative hidden h-9 w-9 items-center justify-center rounded-full text-ink-soft hover:bg-[var(--color-hover)] md:flex"
             aria-label="Notifications"
           >
             <svg
@@ -296,14 +343,14 @@ export default function TopNav({ user, settings, brands = [] }) {
               />
               <path d="M10 18.5a2 2 0 0 0 4 0" strokeLinecap="round" />
             </svg>
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#e93bf5] ring-2 ring-white" />
+            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#e93bf5] ring-2 ring-surface" />
           </button>
 
           {/* profile */}
           <div className="relative" ref={profileRef}>
             <button
               onClick={() => setProfileOpen((v) => !v)}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold text-white ring-2 ring-white transition hover:brightness-110"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold text-white ring-2 ring-surface transition hover:brightness-110"
               style={{
                 background:
                   "linear-gradient(135deg, var(--color-brand-from), var(--color-brand-to))",
@@ -314,7 +361,7 @@ export default function TopNav({ user, settings, brands = [] }) {
               {initials}
             </button>
             {profileOpen && (
-              <div className="fade-up absolute right-0 top-11 w-60 overflow-hidden rounded-2xl border border-line bg-white shadow-2xl">
+              <div className="fade-up absolute right-0 top-11 w-60 overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
                 <div className="border-b border-line px-4 py-3">
                   <p className="truncate text-sm font-bold text-ink">
                     {user?.name}
@@ -324,13 +371,13 @@ export default function TopNav({ user, settings, brands = [] }) {
                 <div className="p-1.5">
                   <Link
                     href="/settings"
-                    className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-soft hover:bg-[#f6f6fb] hover:text-ink"
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-soft hover:bg-[var(--color-hover)] hover:text-ink"
                   >
                     <Icon name="settings" /> Workspace settings
                   </Link>
                   <button
                     onClick={logout}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#e11d48] hover:bg-[#fff1f4]"
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--color-danger)] hover:bg-[var(--color-fail-bg)]"
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -353,7 +400,7 @@ export default function TopNav({ user, settings, brands = [] }) {
           {/* mobile hamburger */}
           <button
             onClick={() => setMenuOpen((v) => !v)}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft hover:bg-[#f1f0f8] lg:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft hover:bg-[var(--color-hover)] lg:hidden"
             aria-label="Menu"
             aria-expanded={menuOpen}
           >
@@ -377,7 +424,7 @@ export default function TopNav({ user, settings, brands = [] }) {
 
       {/* mobile menu */}
       {menuOpen && (
-        <div className="fade-up border-t border-line bg-white px-4 pb-4 pt-3 lg:hidden">
+        <div className="fade-up border-t border-line bg-surface px-4 pb-4 pt-3 lg:hidden">
           <form onSubmit={onSearch} className="mb-3">
             <input
               value={query}

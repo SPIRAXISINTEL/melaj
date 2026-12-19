@@ -36,10 +36,17 @@ export default function CampaignForm({ lists, defaults, initialBody = "" }) {
           ]
         : null;
     try {
+      const payload = { ...form, mode, variants };
+      if (mode === "schedule" && form.scheduled_at) {
+        // datetime-local is wall-clock in the viewer's zone → send the UTC
+        // instant; the API stores "YYYY-MM-DD HH:MM:SS" (UTC) which the
+        // scheduler compares against UTC now.
+        payload.scheduled_at = new Date(form.scheduled_at).toISOString();
+      }
       const res = await fetch("/api/campaigns", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, mode, variants }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not create campaign");
@@ -122,7 +129,7 @@ export default function CampaignForm({ lists, defaults, initialBody = "" }) {
                 <h2 className="section-title">Email content</h2>
                 <p className="section-sub">Drag-and-drop blocks or raw HTML.</p>
               </div>
-              <div className="flex gap-1 rounded-full border border-line bg-[#fbfbfe] p-1">
+              <div className="flex gap-1 rounded-full border border-line bg-[var(--color-hover)] p-1">
                 {[
                   ["builder", "🧱 Builder"],
                   ["html", "&lt;/&gt; HTML"],
@@ -197,8 +204,8 @@ export default function CampaignForm({ lists, defaults, initialBody = "" }) {
                 key={opt.id}
                 className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${
                   form.mode === opt.id
-                    ? "border-transparent bg-[#faf7ff]"
-                    : "border-line hover:border-[#dcd9ee]"
+                    ? "border-transparent bg-[var(--color-active)]"
+                    : "border-line hover:border-[var(--color-line-strong)]"
                 }`}
                 style={
                   form.mode === opt.id
@@ -250,7 +257,7 @@ export default function CampaignForm({ lists, defaults, initialBody = "" }) {
             </span>
           </label>
           {ab.on && (
-            <div className="mt-2.5 space-y-2.5 rounded-xl bg-[#faf7ff] p-3.5">
+            <div className="mt-2.5 space-y-2.5 rounded-xl bg-[var(--color-active)] p-3.5">
               <div>
                 <label className="label">Variant B — subject</label>
                 <input
@@ -273,7 +280,7 @@ export default function CampaignForm({ lists, defaults, initialBody = "" }) {
           )}
 
           {error && (
-            <p className="mt-3 rounded-xl bg-[#ffeef2] px-3.5 py-2.5 text-sm font-medium text-[#d01e45]">
+            <p className="mt-3 rounded-xl bg-[var(--color-fail-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-fail-fg)]">
               {error}
             </p>
           )}

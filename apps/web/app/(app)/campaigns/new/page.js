@@ -16,7 +16,7 @@ export default async function NewCampaignPage({ searchParams }) {
       <div className="flex items-center gap-3">
         <Link
           href="/campaigns"
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-ink-soft hover:bg-[#f6f6fb]"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-ink-soft hover:bg-[var(--color-hover)]"
           aria-label="Back to campaigns"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">

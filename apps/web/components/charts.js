@@ -82,7 +82,7 @@ export function Sparkline({ data = [], color, height = 40, className = "" }) {
 const CHART_SERIES = [
   { key: "sent", label: "Sent", color: "#6366f1" },
   { key: "opened", label: "Opens", color: "#e93bf5" },
-  { key: "clicked", label: "Clicks", color: "#f59e0b" },
+  { key: "clicked", label: "Clicks", color: "var(--color-warning)" },
 ];
 
 export function PerformanceChart({ data = [], rangeLabel = "Last 14 days" }) {
@@ -161,7 +161,7 @@ export function PerformanceChart({ data = [], rangeLabel = "Last 14 days" }) {
             {s.label}
           </button>
         ))}
-        <span className="ml-auto rounded-full bg-[#f1f0f7] px-2.5 py-1 text-[11px] font-bold text-muted">
+        <span className="ml-auto rounded-full bg-[var(--color-hover)] px-2.5 py-1 text-[11px] font-bold text-muted">
           {rangeLabel}
         </span>
       </div>
@@ -199,14 +199,14 @@ export function PerformanceChart({ data = [], rangeLabel = "Last 14 days" }) {
                 x2={w - pad.r + 6}
                 y1={y}
                 y2={y}
-                stroke="#ececf3"
+                stroke="var(--color-line)"
                 strokeDasharray={t === 0 ? "0" : "3 5"}
               />
               <text
                 x={w - pad.r + 12}
                 y={y + 3.5}
                 fontSize="10.5"
-                fill="#8b899b"
+                fill="var(--color-muted)"
                 fontWeight="600"
               >
                 {formatNumber(Math.round(maxVal * t))}
@@ -223,7 +223,7 @@ export function PerformanceChart({ data = [], rangeLabel = "Last 14 days" }) {
               x={xAt(i)}
               y={h - 8}
               fontSize="10.5"
-              fill="#8b899b"
+              fill="var(--color-muted)"
               fontWeight="600"
               textAnchor={
                 i === 0 ? "start" : i === n - 1 ? "end" : "middle"
@@ -265,7 +265,7 @@ export function PerformanceChart({ data = [], rangeLabel = "Last 14 days" }) {
               x2={hoverX}
               y1={pad.t}
               y2={pad.t + innerH}
-              stroke="#17161f"
+              stroke="var(--color-ink)"
               strokeOpacity="0.25"
               strokeDasharray="3 4"
             />
@@ -287,7 +287,7 @@ export function PerformanceChart({ data = [], rangeLabel = "Last 14 days" }) {
       {/* tooltip */}
       {hover != null && data[hover] && (
         <div
-          className="pointer-events-none absolute top-1 z-10 -translate-x-1/2 rounded-xl border border-line bg-white px-3.5 py-2.5 shadow-xl"
+          className="pointer-events-none absolute top-1 z-10 -translate-x-1/2 rounded-xl border border-line bg-surface px-3.5 py-2.5 shadow-xl"
           style={{ left: tooltipLeft }}
         >
           <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">
@@ -341,7 +341,7 @@ export function Gauge({ value = 0, caption = "", size = 210 }) {
       <path
         d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
         fill="none"
-        stroke="#f1f0f7"
+        stroke="var(--color-hover)"
         strokeWidth="14"
         strokeLinecap="round"
       />
@@ -359,7 +359,7 @@ export function Gauge({ value = 0, caption = "", size = 210 }) {
         textAnchor="middle"
         fontSize="34"
         fontWeight="800"
-        fill="#17161f"
+        fill="var(--color-ink)"
         letterSpacing="-1"
       >
         {Math.round(value)}
@@ -397,7 +397,7 @@ export function Donut({ segments = [], size = 150, thickness = 17, centerValue, 
           cy={c}
           r={r}
           fill="none"
-          stroke="#f1f0f7"
+          stroke="var(--color-hover)"
           strokeWidth={thickness}
         />
         {segments.map((s) => {

@@ -57,6 +57,10 @@ const QUICK_ACTIONS = [
 ];
 
 export default async function DashboardPage() {
+  // fire due scheduled campaigns (throttled; never breaks the page)
+  const { maybeRunDueCampaigns } = await import("@/lib/scheduler");
+  await maybeRunDueCampaigns();
+
   const db = await getDb();
   const s = await getSettings();
 
@@ -136,7 +140,7 @@ export default async function DashboardPage() {
               <Link
                 key={a.label}
                 href={a.href}
-                className="group flex flex-col gap-2.5 rounded-2xl border border-line bg-[#fbfbfe] p-3 transition hover:-translate-y-0.5 hover:border-[#dcd9ee] hover:shadow-md"
+                className="group flex flex-col gap-2.5 rounded-2xl border border-line bg-[var(--color-hover)] p-3 transition hover:-translate-y-0.5 hover:border-[var(--color-line-strong)] hover:shadow-md"
               >
                 <span
                   className="flex h-8 w-8 items-center justify-center rounded-lg text-white transition group-hover:scale-105"
@@ -163,7 +167,7 @@ export default async function DashboardPage() {
           </div>
           <ul className="mt-3 space-y-2.5">
             {automations.length === 0 && (
-              <li className="rounded-xl bg-[#f6f6fb] px-3 py-4 text-center text-xs text-muted">
+              <li className="rounded-xl bg-[var(--color-hover)] px-3 py-4 text-center text-xs text-muted">
                 No active automations — turn one on to start nurturing.
               </li>
             )}
@@ -209,7 +213,7 @@ export default async function DashboardPage() {
             </div>
             <Link
               href="/analytics"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-[#f1f0f8] hover:text-ink"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-[var(--color-hover)] hover:text-ink"
               aria-label="Open analytics"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -264,7 +268,7 @@ export default async function DashboardPage() {
             hint="Last 7 days"
             delta={delta(subs7, subsPrev)}
             series={subSpark}
-            seriesColor="#7c3af6"
+            seriesColor="var(--color-brand)"
             icon={
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="h-4.5 w-4.5">
                 <circle cx="10" cy="8.5" r="3.4" />
@@ -285,12 +289,12 @@ export default async function DashboardPage() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink-soft">
+              <span className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-bold text-ink-soft">
                 Last 14 days
               </span>
               <Link
                 href="/analytics"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-white text-ink-soft hover:bg-[#f6f6fb]"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-soft hover:bg-[var(--color-hover)]"
                 aria-label="Full analytics"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -313,10 +317,10 @@ export default async function DashboardPage() {
               <div
                 className="relative h-24 w-24 flex-none rounded-full"
                 style={{
-                  background: `conic-gradient(var(--color-brand) ${score * 3.6}deg, #f1f0f7 0deg)`,
+                  background: `conic-gradient(var(--color-brand) ${score * 3.6}deg, var(--color-hover) 0deg)`,
                 }}
               >
-                <div className="absolute inset-[7px] flex items-center justify-center rounded-full bg-white">
+                <div className="absolute inset-[7px] flex items-center justify-center rounded-full bg-surface">
                   <span className="text-xl font-bold tabular-nums text-ink">{score}</span>
                 </div>
               </div>
@@ -332,12 +336,12 @@ export default async function DashboardPage() {
                   ].map(([label, ok]) => (
                     <li key={label} className="flex items-center gap-2">
                       <span
-                        className={`flex h-4.5 w-4.5 items-center justify-center rounded-full text-[10px] font-bold text-white ${ok ? "bg-[#10b981]" : "bg-[#f59e0b]"}`}
+                        className={`flex h-4.5 w-4.5 items-center justify-center rounded-full text-[10px] font-bold text-white ${ok ? "bg-[var(--color-success)]" : "bg-[var(--color-warning)]"}`}
                       >
                         {ok ? "✓" : "!"}
                       </span>
                       <span className="text-ink-soft">{label}</span>
-                      <span className={`ml-auto text-[11px] font-bold ${ok ? "text-[#0b9a68]" : "text-[#c47a08]"}`}>
+                      <span className={`ml-auto text-[11px] font-bold ${ok ? "text-[var(--color-pass-fg)]" : "text-[var(--color-warn-fg)]"}`}>
                         {ok ? "Pass" : "Pending"}
                       </span>
                     </li>
@@ -378,9 +382,9 @@ export default async function DashboardPage() {
                   <li key={c.id}>
                     <Link
                       href={`/campaigns/${c.id}`}
-                      className="flex items-center gap-3 rounded-xl border border-line px-3 py-2.5 transition hover:border-[#dcd9ee] hover:bg-[#fbfaff]"
+                      className="flex items-center gap-3 rounded-xl border border-line px-3 py-2.5 transition hover:border-[var(--color-line-strong)] hover:bg-[var(--color-hover)]"
                     >
-                      <span className="flex-none rounded-lg bg-[#f1f0f7] px-2.5 py-1.5 text-center">
+                      <span className="flex-none rounded-lg bg-[var(--color-hover)] px-2.5 py-1.5 text-center">
                         <span className="block text-[10px] font-bold uppercase text-muted">
                           {relativeDay(c.scheduled_at)}
                         </span>

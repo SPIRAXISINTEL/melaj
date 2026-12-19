@@ -67,7 +67,7 @@ export default function ReportsClient({ runs, reports }) {
               No runs yet — start one in MailVerifier.
             </p>
           ) : (
-            <ul className="max-h-[520px] divide-y divide-[#ececf3] overflow-y-auto">
+            <ul className="max-h-[520px] divide-y divide-[var(--color-line)] overflow-y-auto">
               {runs.map((r) => {
                 const st = RUN_STATUS[r.status] || RUN_STATUS.queued;
                 const deliverablePct = r.total ? Math.round((100 * r.deliverable) / r.total) : 0;
@@ -76,9 +76,9 @@ export default function ReportsClient({ runs, reports }) {
                     <button
                       onClick={() => loadRun(r.id)}
                       disabled={busy}
-                      className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition hover:bg-[#fbfaff]"
+                      className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition hover:bg-[var(--color-hover)]"
                     >
-                      <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#f1f0f7] text-xs font-black text-ink-soft">
+                      <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[var(--color-hover)] text-xs font-black text-ink-soft">
                         #{r.id}
                       </span>
                       <span className="min-w-0 flex-1">
@@ -115,23 +115,23 @@ export default function ReportsClient({ runs, reports }) {
               No reports yet — attach an .EML in the Inbox Lab.
             </p>
           ) : (
-            <ul className="max-h-[520px] divide-y divide-[#ececf3] overflow-y-auto">
+            <ul className="max-h-[520px] divide-y divide-[var(--color-line)] overflow-y-auto">
               {reports.map((r) => (
                 <li key={r.id}>
                   <button
                     onClick={() => loadReport(r.id)}
                     disabled={busy}
-                    className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition hover:bg-[#fbfaff]"
+                    className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition hover:bg-[var(--color-hover)]"
                   >
                     <span
                       className="flex h-10 w-10 flex-none items-center justify-center rounded-xl text-lg font-black text-white"
                       style={{
                         background:
                           r.grade === "A" || r.grade === "B"
-                            ? "#10b981"
+                            ? "var(--color-success)"
                             : r.grade === "C"
-                              ? "#f59e0b"
-                              : "#e11d48",
+                              ? "var(--color-warning)"
+                              : "var(--color-danger)",
                       }}
                     >
                       {r.grade}
@@ -165,10 +165,10 @@ export default function ReportsClient({ runs, reports }) {
       {/* ---------- run detail ---------- */}
       {openRun && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/40 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[var(--color-overlay)] p-4 backdrop-blur-[2px]"
           onMouseDown={(e) => e.target === e.currentTarget && setOpenRun(null)}
         >
-          <div className="fade-up my-8 w-full max-w-4xl rounded-2xl border border-line bg-white shadow-2xl">
+          <div className="fade-up my-8 w-full max-w-4xl rounded-2xl border border-line bg-surface shadow-2xl">
             <div className="flex items-start justify-between border-b border-line px-5 py-4">
               <div>
                 <h3 className="text-base font-bold tracking-tight">
@@ -181,7 +181,7 @@ export default function ReportsClient({ runs, reports }) {
               </div>
               <button
                 onClick={() => setOpenRun(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-[#f1f0f8]"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-[var(--color-hover)]"
                 aria-label="Close"
               >
                 ✕
@@ -190,12 +190,12 @@ export default function ReportsClient({ runs, reports }) {
             <div className="max-h-[70vh] overflow-y-auto px-5 py-4">
               <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {[
-                  ["Deliverable", openRun.run.deliverable, "#10b981"],
-                  ["Risky", openRun.run.risky, "#f59e0b"],
-                  ["Invalid", openRun.run.invalid, "#e11d48"],
-                  ["Unknown", openRun.run.unknown, "#8b899b"],
+                  ["Deliverable", openRun.run.deliverable, "var(--color-success)"],
+                  ["Risky", openRun.run.risky, "var(--color-warning)"],
+                  ["Invalid", openRun.run.invalid, "var(--color-danger)"],
+                  ["Unknown", openRun.run.unknown, "var(--color-muted)"],
                 ].map(([label, value, color]) => (
-                  <div key={label} className="rounded-xl bg-[#f6f6fb] px-3 py-2.5 text-center">
+                  <div key={label} className="rounded-xl bg-[var(--color-hover)] px-3 py-2.5 text-center">
                     <p className="text-xl font-bold tabular-nums" style={{ color }}>
                       {value}
                     </p>
@@ -256,10 +256,10 @@ export default function ReportsClient({ runs, reports }) {
       {/* ---------- report detail ---------- */}
       {openReport && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/40 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[var(--color-overlay)] p-4 backdrop-blur-[2px]"
           onMouseDown={(e) => e.target === e.currentTarget && setOpenReport(null)}
         >
-          <div className="fade-up my-8 w-full max-w-3xl rounded-2xl border border-line bg-white shadow-2xl">
+          <div className="fade-up my-8 w-full max-w-3xl rounded-2xl border border-line bg-surface shadow-2xl">
             <div className="flex items-start justify-between border-b border-line px-5 py-4">
               <div>
                 <h3 className="text-base font-bold tracking-tight">{openReport.name}</h3>
@@ -269,7 +269,7 @@ export default function ReportsClient({ runs, reports }) {
               </div>
               <button
                 onClick={() => setOpenReport(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-[#f1f0f8]"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-[var(--color-hover)]"
                 aria-label="Close"
               >
                 ✕

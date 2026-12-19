@@ -11,10 +11,10 @@ export function toast(message, kind = "default") {
 }
 
 const KIND_STYLE = {
-  default: "bg-ink text-white",
+  default: "bg-[var(--color-ink)] text-[var(--color-canvas)]",
   success:
     "text-white bg-[linear-gradient(115deg,var(--color-brand-from),var(--color-brand-to))]",
-  error: "bg-[#e11d48] text-white",
+  error: "bg-[var(--color-danger)] text-white",
 };
 
 export default function ToastHost() {

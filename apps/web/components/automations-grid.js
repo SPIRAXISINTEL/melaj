@@ -17,15 +17,15 @@ const TRIGGERS = [
 function Modal({ title, onClose, children }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay)] p-4 backdrop-blur-[2px]"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="fade-up w-full max-w-md rounded-2xl border border-line bg-white shadow-2xl">
+      <div className="fade-up w-full max-w-md rounded-2xl border border-line bg-surface shadow-2xl">
         <div className="flex items-start justify-between border-b border-line px-5 py-4">
           <h3 className="text-base font-bold tracking-tight">{title}</h3>
           <button
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-[#f1f0f8] hover:text-ink"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-[var(--color-hover)] hover:text-ink"
             aria-label="Close"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -101,7 +101,7 @@ export default function AutomationsGrid({ automations }) {
         {/* new automation tile */}
         <button
           onClick={() => setCreating(true)}
-          className="grid-dots flex min-h-[190px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong bg-white/60 text-ink-soft transition hover:border-[var(--color-brand)] hover:text-ink"
+          className="grid-dots flex min-h-[190px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong bg-surface/60 text-ink-soft transition hover:border-[var(--color-brand)] hover:text-ink"
         >
           <span
             className="flex h-11 w-11 items-center justify-center rounded-full text-xl font-bold text-white"
@@ -125,7 +125,7 @@ export default function AutomationsGrid({ automations }) {
                   style={{
                     background: on
                       ? "linear-gradient(135deg, var(--color-brand-from), var(--color-brand-to))"
-                      : "#c9c7d6",
+                      : "var(--color-line-strong)",
                   }}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
@@ -151,7 +151,7 @@ export default function AutomationsGrid({ automations }) {
               </p>
 
               <div className="mt-4 grid grid-cols-2 gap-2.5">
-                <div className="rounded-xl bg-[#f6f6fb] px-3 py-2.5">
+                <div className="rounded-xl bg-[var(--color-hover)] px-3 py-2.5">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-muted">
                     Enrolled
                   </p>
@@ -159,13 +159,13 @@ export default function AutomationsGrid({ automations }) {
                     {formatNumber(a.enrolled)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#f6f6fb] px-3 py-2.5">
+                <div className="rounded-xl bg-[var(--color-hover)] px-3 py-2.5">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-muted">
                     Open rate
                   </p>
                   <p
                     className="text-lg font-bold tabular-nums"
-                    style={{ color: on ? "var(--color-brand)" : "#8b899b" }}
+                    style={{ color: on ? "var(--color-brand)" : "var(--color-muted)" }}
                   >
                     {a.open_rate ? `${Math.round(a.open_rate)}%` : "—"}
                   </p>
@@ -178,7 +178,7 @@ export default function AutomationsGrid({ automations }) {
                 </span>
                 <button
                   onClick={() => remove(a)}
-                  className="text-xs font-semibold text-muted hover:text-[#e11d48]"
+                  className="text-xs font-semibold text-muted hover:text-[var(--color-danger)]"
                 >
                   Delete
                 </button>

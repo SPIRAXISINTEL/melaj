@@ -5,11 +5,15 @@
     "Segoe UI", Roboto, sans-serif;
 
   --color-canvas: #f6f6fb;
+  --color-surface: #fff;
+  --color-hover: #f4f3fa;
+  --color-active: #faf7ff;
   --color-ink: #17161f;
   --color-ink-soft: #4a4857;
   --color-muted: #8b899b;
   --color-line: #ececf3;
   --color-line-strong: #deddea;
+  --color-overlay: rgb(23 22 31 / 0.45);
 
   /* brand — overridden at runtime by white-label accent settings */
   --color-brand: #7c3af6;
@@ -19,6 +23,44 @@
   --color-success: #10b981;
   --color-warning: #f59e0b;
   --color-danger: #e11d48;
+
+  /* status pairs (pass / fail / warn) — used by badges + inline chips */
+  --color-pass-fg: #0b9a68;
+  --color-pass-bg: #e7f9f1;
+  --color-fail-fg: #d01e45;
+  --color-fail-bg: #ffeef2;
+  --color-warn-fg: #c47a08;
+  --color-warn-bg: #fef3e2;
+}
+
+/* ---------------- dark theme (black) ----------------
+ * Applied via <html data-theme="dark"> (cookie melaj_theme + system
+ * preference script in the root layout). Every token below flips all
+ * var-based utilities and component classes; brand accents stay vivid. */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-canvas: #0d0c13;
+  --color-surface: #16151e;
+  --color-hover: #1f1d2b;
+  --color-active: #2a2440;
+  --color-ink: #f3f2f8;
+  --color-ink-soft: #c7c5d6;
+  --color-muted: #8f8da4;
+  --color-line: #262433;
+  --color-line-strong: #383549;
+  --color-overlay: rgb(0 0 0 / 0.6);
+
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #fb7185;
+
+  --color-pass-fg: #34d399;
+  --color-pass-bg: #0f2a21;
+  --color-fail-fg: #fb7185;
+  --color-fail-bg: #32141d;
+  --color-warn-fg: #fbbf24;
+  --color-warn-bg: #31240f;
 }
 
 :root {
@@ -45,12 +87,12 @@ body {
 
 @layer components {
   .card {
-    background: #fff;
+    background: var(--color-surface);
     border: 1px solid var(--color-line);
     border-radius: 1.1rem;
     box-shadow:
-      0 1px 2px rgba(23, 22, 31, 0.04),
-      0 10px 30px -18px rgba(23, 22, 31, 0.18);
+      0 1px 2px rgb(23 22 31 / 0.04),
+      0 10px 30px -18px rgb(23 22 31 / 0.18);
   }
 
   .card-pad {
@@ -100,13 +142,13 @@ body {
   }
 
   .btn-secondary {
-    background: #fff;
+    background: var(--color-surface);
     border: 1px solid var(--color-line-strong);
     color: var(--color-ink);
   }
   .btn-secondary:hover:not(:disabled) {
-    background: #fafafd;
-    border-color: #c9c7db;
+    background: var(--color-hover);
+    border-color: var(--color-line-strong);
   }
 
   .btn-ghost {
@@ -114,17 +156,17 @@ body {
     color: var(--color-ink-soft);
   }
   .btn-ghost:hover:not(:disabled) {
-    background: #f1f0f8;
+    background: var(--color-hover);
     color: var(--color-ink);
   }
 
   .btn-danger {
-    background: #fff1f4;
-    color: var(--color-danger);
-    border: 1px solid #ffdbe3;
+    background: var(--color-fail-bg);
+    color: var(--color-fail-fg);
+    border: 1px solid color-mix(in srgb, var(--color-fail-fg) 25%, transparent);
   }
   .btn-danger:hover:not(:disabled) {
-    background: #ffe4ea;
+    background: color-mix(in srgb, var(--color-fail-fg) 12%, var(--color-surface));
   }
 
   .input,
@@ -132,7 +174,7 @@ body {
   .textarea {
     width: 100%;
     border: 1px solid var(--color-line-strong);
-    background: #fff;
+    background: var(--color-surface);
     border-radius: 0.8rem;
     padding: 0.68rem 0.95rem;
     font-size: 0.9rem;
@@ -143,7 +185,7 @@ body {
   }
   .input::placeholder,
   .textarea::placeholder {
-    color: #a9a7ba;
+    color: var(--color-muted);
   }
   .input:focus,
   .select:focus,
@@ -199,24 +241,24 @@ body {
     display: none;
   }
   .badge-brand {
-    background: color-mix(in srgb, var(--color-brand) 12%, #fff);
+    background: color-mix(in srgb, var(--color-brand) 12%, var(--color-surface));
     color: var(--color-brand);
   }
   .badge-green {
-    background: #e7f9f1;
-    color: #0b9a68;
+    background: var(--color-pass-bg);
+    color: var(--color-pass-fg);
   }
   .badge-amber {
-    background: #fef3e2;
-    color: #c47a08;
+    background: var(--color-warn-bg);
+    color: var(--color-warn-fg);
   }
   .badge-red {
-    background: #ffeef2;
-    color: #d01e45;
+    background: var(--color-fail-bg);
+    color: var(--color-fail-fg);
   }
   .badge-gray {
-    background: #f1f0f7;
-    color: #6b6980;
+    background: var(--color-hover);
+    color: var(--color-muted);
   }
 
   .nav-link {
@@ -234,12 +276,12 @@ body {
     cursor: pointer;
   }
   .nav-link:hover {
-    background: #f1f0f8;
+    background: var(--color-hover);
     color: var(--color-ink);
   }
   .nav-link.active {
     background: var(--color-ink);
-    color: #fff;
+    color: var(--color-canvas);
   }
 
   .data-table {
@@ -256,7 +298,7 @@ body {
     color: var(--color-muted);
     padding: 0.7rem 1rem;
     border-bottom: 1px solid var(--color-line);
-    background: #fbfbfe;
+    background: var(--color-hover);
   }
   .data-table td {
     padding: 0.85rem 1rem;
@@ -265,7 +307,7 @@ body {
     vertical-align: middle;
   }
   .data-table tbody tr:hover td {
-    background: #fbfaff;
+    background: var(--color-hover);
   }
   .data-table tbody tr:last-child td {
     border-bottom: none;
@@ -288,7 +330,7 @@ body {
     width: 40px;
     height: 22px;
     border-radius: 999px;
-    background: #dcdbe8;
+    background: var(--color-line-strong);
     transition: background 0.18s ease;
     cursor: pointer;
     border: none;
@@ -302,8 +344,8 @@ body {
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    background: var(--color-surface);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
     transition: transform 0.18s ease;
   }
   .switch.on {
@@ -318,7 +360,7 @@ body {
   }
 
   .progress-track {
-    background: #f1f0f7;
+    background: var(--color-hover);
     border-radius: 999px;
     overflow: hidden;
     height: 7px;
@@ -345,14 +387,14 @@ body {
 /* thin, quiet scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #d6d5e4 transparent;
+  scrollbar-color: var(--color-line-strong) transparent;
 }
 *::-webkit-scrollbar {
   width: 9px;
   height: 9px;
 }
 *::-webkit-scrollbar-thumb {
-  background: #d6d5e4;
+  background: var(--color-line-strong);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: content-box;

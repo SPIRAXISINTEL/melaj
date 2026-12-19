@@ -55,6 +55,7 @@ export async function getDb() {
         variant_stats: "TEXT",
       });
       await ensureColumns("inbox_tests", { eml_raw: "TEXT" });
+      await ensureColumns("domains", { report: "TEXT", checked_at: "TEXT" });
       await migrateBrands(client);
       await seedIfEmpty(client);
       return client;

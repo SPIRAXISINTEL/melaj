@@ -26,11 +26,18 @@ export async function POST(request, { params }) {
   const ok = report ? report.mx.ok && report.spf.found : true;
   const status = ok ? "verified" : "pending";
 
-  await db.run("UPDATE domains SET status = ?, verified_at = ? WHERE id = ?", [
-    status,
-    status === "verified" ? isoNow() : null,
-    Number(id),
-  ]);
+  // Persist the full report (score, per-record results, issues) so the
+  // dashboard can show exactly what the last live check found.
+  await db.run(
+    "UPDATE domains SET status = ?, verified_at = ?, checked_at = ?, report = ? WHERE id = ?",
+    [
+      status,
+      status === "verified" ? isoNow() : null,
+      isoNow(),
+      report ? JSON.stringify(report) : null,
+      Number(id),
+    ]
+  );
 
   return NextResponse.json({
     ok: true,

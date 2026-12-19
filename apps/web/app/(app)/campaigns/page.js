@@ -5,6 +5,10 @@ import CampaignsTable from "@/components/campaigns-table";
 export const metadata = { title: "Campaigns" };
 
 export default async function CampaignsPage() {
+  // fire due scheduled campaigns first so this list shows them as sent
+  const { maybeRunDueCampaigns } = await import("@/lib/scheduler");
+  await maybeRunDueCampaigns();
+
   const campaigns = await getCampaigns();
   const s = await getSettings();
 

@@ -19,7 +19,7 @@ export default function TemplatesGrid({ templates }) {
             key={c}
             onClick={() => setCat(c)}
             className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-              cat === c ? "text-white shadow-md" : "border border-line bg-white text-ink-soft hover:border-[#dcd9ee]"
+              cat === c ? "text-white shadow-md" : "border border-line bg-surface text-ink-soft hover:border-[var(--color-line-strong)]"
             }`}
             style={
               cat === c
@@ -39,7 +39,7 @@ export default function TemplatesGrid({ templates }) {
         {rows.map((t) => (
           <article key={t.id} className="card group overflow-hidden">
             {/* live preview */}
-            <div className="relative h-[210px] overflow-hidden border-b border-line bg-[#f6f6fb]">
+            <div className="relative h-[210px] overflow-hidden border-b border-line bg-[var(--color-hover)]">
               <div
                 className="absolute inset-0 transition duration-300 group-hover:scale-[1.015]"
                 aria-hidden="true"

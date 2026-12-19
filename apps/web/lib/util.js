@@ -14,28 +14,47 @@ export function pct(part, whole) {
   return ((100 * part) / whole).toFixed(1) + "%";
 }
 
+/* Parse any timestamp the app produces:
+ *   - "YYYY-MM-DD"            → UTC midnight (stats dates)
+ *   - "YYYY-MM-DD HH:MM:SS"   → UTC (how the API stores every timestamp)
+ *   - ISO with Z/offset       → as-is
+ * Formatters then render with timeZone "UTC" so server HTML and browser
+ * hydration always agree, and displayed times match what the scheduler uses. */
+export function parseStamp(iso) {
+  if (!iso) return null;
+  const s = String(iso);
+  if (s.length === 10) return new Date(s + "T00:00:00Z");
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(s)) {
+    const d = new Date(s.slice(0, 19).replace(" ", "T") + "Z");
+    return isNaN(d) ? null : d;
+  }
+  const d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+
 export function formatDate(iso, opts = { month: "short", day: "numeric" }) {
-  if (!iso) return "—";
-  const d = new Date(iso.length === 10 ? iso + "T00:00:00" : iso);
-  return d.toLocaleDateString("en-US", opts);
+  const d = parseStamp(iso);
+  if (!d) return "—";
+  return d.toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
 }
 
 export function formatDateTime(iso) {
-  if (!iso) return "—";
-  const d = new Date(iso.length === 10 ? iso + "T00:00:00" : iso);
+  const d = parseStamp(iso);
+  if (!d) return "—";
   return d.toLocaleString("en-US", {
     month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "UTC",
   });
 }
 
 export function relativeDay(iso) {
-  if (!iso) return "—";
-  const d = new Date(iso.length === 10 ? iso + "T00:00:00" : iso);
+  const d = parseStamp(iso);
+  if (!d) return "—";
   const now = new Date();
-  const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const startOf = (x) => Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate());
   const diff = Math.round((startOf(d) - startOf(now)) / 86400000);
   if (diff === 0) return "Today";
   if (diff === 1) return "Tomorrow";

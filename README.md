@@ -180,6 +180,23 @@ deploy). The code is budgeted for all three:
   fails with instructions instead of silently signing sessions with the
   public dev key. Local dev keeps the zero-setup fallback.
 
+### Scheduled campaigns — how they actually fire
+
+The OpenNext Cloudflare adapter has no `scheduled()`/cron support, so Melaj
+runs due campaigns **lazily**: every dashboard/campaigns page load processes
+`status='scheduled'` campaigns whose time has passed (throttled to once per
+60 s per isolate — one SELECT otherwise). Timestamps are UTC end-to-end
+(the form converts the browser's `datetime-local` to an ISO instant, the API
+stores `YYYY-MM-DD HH:MM:SS` UTC, and comparisons use UTC now).
+
+For exact timing, point any external pinger at the idempotent, due-only
+endpoint once a minute — it can never fire a campaign early:
+
+```bash
+curl https://<your-worker>/api/cron/scheduled
+# → {"ok":true,"due":0,"results":[]}   when nothing is due
+```
+
 ---
 
 ## Environment variables

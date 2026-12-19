@@ -62,7 +62,7 @@ export default async function AnalyticsPage({ searchParams }) {
             Delivery, engagement and growth across everything you send.
           </p>
         </div>
-        <div className="flex items-center gap-1 rounded-full border border-line bg-white p-1">
+        <div className="flex items-center gap-1 rounded-full border border-line bg-surface p-1">
           {RANGES.map((r) => (
             <Link
               key={r.id}
@@ -119,7 +119,7 @@ export default async function AnalyticsPage({ searchParams }) {
           {topCampaigns.length ? (
             <Bars items={topCampaigns} suffix="%" />
           ) : (
-            <p className="rounded-xl bg-[#f6f6fb] px-4 py-6 text-center text-sm text-muted">
+            <p className="rounded-xl bg-[var(--color-hover)] px-4 py-6 text-center text-sm text-muted">
               Send a campaign to unlock this chart.
             </p>
           )}
@@ -138,9 +138,9 @@ export default async function AnalyticsPage({ searchParams }) {
               segments={[
                 { label: "Gmail", value: 41, color: "#e93bf5" },
                 { label: "Apple Mail", value: 26, color: "#6366f1" },
-                { label: "Outlook", value: 15, color: "#f59e0b" },
-                { label: "Yahoo", value: 9, color: "#10b981" },
-                { label: "Other", value: 9, color: "#c9c7d6" },
+                { label: "Outlook", value: 15, color: "var(--color-warning)" },
+                { label: "Yahoo", value: 9, color: "var(--color-success)" },
+                { label: "Other", value: 9, color: "var(--color-line-strong)" },
               ]}
             />
           </div>
@@ -192,7 +192,7 @@ export default async function AnalyticsPage({ searchParams }) {
                         <span className="text-muted">({pct(c.open_count, c.sent_count || 1)})</span>
                       </td>
                       <td className="font-semibold tabular-nums">
-                        <span style={{ color: "#f59e0b" }}>
+                        <span style={{ color: "var(--color-warning)" }}>
                           {c.sent_count ? ((100 * c.click_count) / c.sent_count).toFixed(1) : 0}%
                         </span>
                       </td>

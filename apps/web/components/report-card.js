@@ -9,10 +9,10 @@ export default function ReportCard({ report, compact = false }) {
   const headers = report.headers || {};
   const gradeColor =
     report.grade === "A" || report.grade === "B"
-      ? "#10b981"
+      ? "var(--color-success)"
       : report.grade === "C"
-        ? "#f59e0b"
-        : "#e11d48";
+        ? "var(--color-warning)"
+        : "var(--color-danger)";
 
   return (
     <div className="space-y-5">
@@ -32,7 +32,7 @@ export default function ReportCard({ report, compact = false }) {
           </p>
           <p className="mt-1 text-sm leading-relaxed text-ink-soft">{report.summary}</p>
         </div>
-        <div className="rounded-xl bg-[#f6f6fb] px-4 py-3 text-center">
+        <div className="rounded-xl bg-[var(--color-hover)] px-4 py-3 text-center">
           <p className="text-lg font-bold tabular-nums" style={{ color: gradeColor }}>
             {report.spam_score}
           </p>
@@ -48,7 +48,7 @@ export default function ReportCard({ report, compact = false }) {
           <div key={f.id || f.label}>
             <div className="mb-1 flex items-baseline gap-2 text-xs">
               <span className="font-bold text-ink">{f.label}</span>
-              <span className="rounded-md bg-[#f1f0f7] px-1.5 py-0.5 text-[10px] font-bold text-muted">
+              <span className="rounded-md bg-[var(--color-hover)] px-1.5 py-0.5 text-[10px] font-bold text-muted">
                 weight {f.weight}
               </span>
               <span className="ml-auto font-bold tabular-nums text-ink">{f.value}/100</span>
@@ -60,10 +60,10 @@ export default function ReportCard({ report, compact = false }) {
                   width: `${Math.max(2, f.value)}%`,
                   background:
                     f.value >= 80
-                      ? "#10b981"
+                      ? "var(--color-success)"
                       : f.value >= 55
                         ? "linear-gradient(90deg, var(--color-brand-from), var(--color-brand-to))"
-                        : "#e11d48",
+                        : "var(--color-danger)",
                 }}
               />
             </div>
@@ -142,7 +142,7 @@ export default function ReportCard({ report, compact = false }) {
               </h4>
               <div className="flex flex-wrap gap-1.5">
                 {(report.mime?.tree || []).slice(0, 14).map((n, i) => (
-                  <span key={i} className="rounded-md bg-[#f1f0f7] px-2 py-1 font-mono text-[10px] font-semibold text-ink-soft">
+                  <span key={i} className="rounded-md bg-[var(--color-hover)] px-2 py-1 font-mono text-[10px] font-semibold text-ink-soft">
                     {n.contentType}
                     {n.children?.length ? ` (${n.children.length})` : ""}
                   </span>

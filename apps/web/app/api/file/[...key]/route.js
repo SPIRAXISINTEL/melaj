@@ -16,7 +16,12 @@ const CONTENT_TYPES = {
 };
 
 export async function GET(request, ctx) {
-  const key = decodeURIComponent((await ctx.params)?.["...key"]?.join("/") || "");
+  // Next exposes a [...key] catch-all as params.key (an array) — NOT
+  // params["...key"]. The old lookup was always undefined → key "" → every
+  // uploaded file404'd (logo serving never worked on any platform).
+  const p = (await ctx.params) || {};
+  const raw = Array.isArray(p.key) ? p.key.join("/") : String(p.key || "");
+  const key = decodeURIComponent(raw);
   if (!key || key.includes("..") || key.startsWith("/")) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

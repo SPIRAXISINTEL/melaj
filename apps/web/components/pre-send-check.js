@@ -56,10 +56,10 @@ export default function PreSendCheck({ campaignId }) {
     !run || run.status !== "done"
       ? null
       : badPct <= 5 && deliverablePct >= 70
-        ? { label: "Ready to send ✅", color: "#10b981", note: "Audience health looks great." }
+        ? { label: "Ready to send ✅", color: "var(--color-success)", note: "Audience health looks great." }
         : badPct <= 20
-          ? { label: "Send with caution ⚠️", color: "#f59e0b", note: "Consider removing invalid addresses first." }
-          : { label: "Not recommended 🛑", color: "#e11d48", note: "Too many invalid/unknown addresses — your reputation is at risk." };
+          ? { label: "Send with caution ⚠️", color: "var(--color-warning)", note: "Consider removing invalid addresses first." }
+          : { label: "Not recommended 🛑", color: "var(--color-danger)", note: "Too many invalid/unknown addresses — your reputation is at risk." };
 
   return (
     <>
@@ -69,10 +69,10 @@ export default function PreSendCheck({ campaignId }) {
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/40 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[var(--color-overlay)] p-4 backdrop-blur-[2px]"
           onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}
         >
-          <div className="fade-up my-10 w-full max-w-lg rounded-2xl border border-line bg-white shadow-2xl">
+          <div className="fade-up my-10 w-full max-w-lg rounded-2xl border border-line bg-surface shadow-2xl">
             <div className="flex items-start justify-between border-b border-line px-5 py-4">
               <div>
                 <h3 className="text-base font-bold tracking-tight">Pre-send gate</h3>
@@ -82,7 +82,7 @@ export default function PreSendCheck({ campaignId }) {
               </div>
               <button
                 onClick={() => setOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-[#f1f0f8]"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-[var(--color-hover)]"
                 aria-label="Close"
               >
                 ✕
@@ -122,12 +122,12 @@ export default function PreSendCheck({ campaignId }) {
 
                   <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                     {[
-                      ["Deliverable", run.deliverable, "#10b981"],
-                      ["Risky", run.risky, "#f59e0b"],
-                      ["Invalid", run.invalid, "#e11d48"],
-                      ["Unknown", run.unknown, "#8b899b"],
+                      ["Deliverable", run.deliverable, "var(--color-success)"],
+                      ["Risky", run.risky, "var(--color-warning)"],
+                      ["Invalid", run.invalid, "var(--color-danger)"],
+                      ["Unknown", run.unknown, "var(--color-muted)"],
                     ].map(([label, value, color]) => (
-                      <div key={label} className="rounded-xl bg-[#f6f6fb] px-2 py-2.5 text-center">
+                      <div key={label} className="rounded-xl bg-[var(--color-hover)] px-2 py-2.5 text-center">
                         <p className="text-lg font-bold tabular-nums" style={{ color }}>
                           {value}
                         </p>
@@ -149,10 +149,10 @@ export default function PreSendCheck({ campaignId }) {
                             style={{
                               color:
                                 run.avg_spam >= 5
-                                  ? "#e11d48"
+                                  ? "var(--color-danger)"
                                   : run.avg_spam >= 3
-                                    ? "#f59e0b"
-                                    : "#10b981",
+                                    ? "var(--color-warning)"
+                                    : "var(--color-success)",
                             }}
                           >
                             {run.avg_spam}/5.0

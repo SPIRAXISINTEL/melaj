@@ -5,6 +5,7 @@ import { formatDateTime, formatDate, formatNumber, relativeDay, pct } from "@/li
 import SendNowButton from "@/components/send-now-button";
 import DeleteCampaignButton from "@/components/delete-campaign-button";
 import PreSendCheck from "@/components/pre-send-check";
+import CampaignEditor from "@/components/campaign-editor";
 
 export const metadata = { title: "Campaign" };
 
@@ -45,7 +46,7 @@ export default async function CampaignDetailPage({ params }) {
         <div className="flex items-start gap-3">
           <Link
             href="/campaigns"
-            className="mt-1 flex h-9 w-9 flex-none items-center justify-center rounded-full border border-line bg-white text-ink-soft hover:bg-[#f6f6fb]"
+            className="mt-1 flex h-9 w-9 flex-none items-center justify-center rounded-full border border-line bg-surface text-ink-soft hover:bg-[var(--color-hover)]"
             aria-label="Back to campaigns"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -75,6 +76,16 @@ export default async function CampaignDetailPage({ params }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {c.status !== "sent" && (
+            <CampaignEditor
+              campaign={{
+                id: c.id,
+                name: c.name,
+                subject: c.subject,
+                body: c.body,
+              }}
+            />
+          )}
           {c.status !== "sent" && <PreSendCheck campaignId={c.id} />}
           {c.status !== "sent" && (
             <SendNowButton
@@ -88,14 +99,14 @@ export default async function CampaignDetailPage({ params }) {
 
       {/* meta chips */}
       <div className="flex flex-wrap gap-2 text-xs font-semibold text-ink-soft">
-        <span className="rounded-full border border-line bg-white px-3 py-1.5">
+        <span className="rounded-full border border-line bg-surface px-3 py-1.5">
           👤 {c.list_name || "All subscribed contacts"}
           <span className="text-muted"> · {formatNumber(audience)} subscribers</span>
         </span>
-        <span className="rounded-full border border-line bg-white px-3 py-1.5">
+        <span className="rounded-full border border-line bg-surface px-3 py-1.5">
           ✉️ {c.from_name} &lt;{c.from_email || s.sender_email}&gt;
         </span>
-        <span className="rounded-full border border-line bg-white px-3 py-1.5">
+        <span className="rounded-full border border-line bg-surface px-3 py-1.5">
           {isSent
             ? `🚀 Sent ${formatDateTime(c.sent_at)}`
             : c.status === "scheduled"
@@ -129,7 +140,7 @@ export default async function CampaignDetailPage({ params }) {
               <h2 className="section-title">Preview</h2>
               <p className="section-sub">Rendered exactly as recipients see it.</p>
             </div>
-            <span className="rounded-full bg-[#f1f0f7] px-2.5 py-1 text-[11px] font-bold text-muted">
+            <span className="rounded-full bg-[var(--color-hover)] px-2.5 py-1 text-[11px] font-bold text-muted">
               HTML
             </span>
           </div>
@@ -137,7 +148,7 @@ export default async function CampaignDetailPage({ params }) {
             title="Campaign preview"
             srcDoc={c.body || "<p style='font-family:sans-serif;padding:24px'>No content yet.</p>"}
             sandbox=""
-            className="h-[460px] w-full border-0 bg-[#f6f6fb]"
+            className="h-[460px] w-full border-0 bg-[var(--color-hover)]"
           />
         </section>
 
@@ -149,16 +160,16 @@ export default async function CampaignDetailPage({ params }) {
               <ul className="space-y-3.5">
                 {[
                   { label: "Opens", value: c.open_count, max: c.sent_count, color: "#e93bf5" },
-                  { label: "Clicks", value: c.click_count, max: c.sent_count, color: "#f59e0b" },
+                  { label: "Clicks", value: c.click_count, max: c.sent_count, color: "var(--color-warning)" },
                   { label: "Unsubscribes", value: c.unsub_count, max: c.sent_count, color: "#94a3b8" },
-                  { label: "Bounces", value: c.bounce_count, max: c.sent_count, color: "#e11d48" },
+                  { label: "Bounces", value: c.bounce_count, max: c.sent_count, color: "var(--color-danger)" },
                   ...(tracked?.opens || tracked?.clicks
                     ? [
                         {
                           label: `Tracked live (${tracked.opens || 0} pixel · ${tracked.clicks || 0} clicks)`,
                           value: (tracked.opens || 0) + (tracked.clicks || 0),
                           max: c.sent_count,
-                          color: "#10b981",
+                          color: "var(--color-success)",
                         },
                       ]
                     : []),

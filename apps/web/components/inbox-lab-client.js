@@ -10,7 +10,7 @@ const PROVIDERS = [
   { id: "outlook", label: "Outlook", color: "#0078d4" },
   { id: "yahoo", label: "Yahoo", color: "#6001d2" },
   { id: "aol", label: "AOL", color: "#003b9a" },
-  { id: "custom", label: "Custom", color: "#8b899b" },
+  { id: "custom", label: "Custom", color: "var(--color-muted)" },
 ];
 
 const PLACEMENT = {
@@ -170,7 +170,7 @@ export default function InboxLabClient({ seeds, tests, smtpLive }) {
       </div>
 
       {/* tabs */}
-      <div className="flex gap-1 rounded-full border border-line bg-white p-1 w-fit">
+      <div className="flex gap-1 rounded-full border border-line bg-surface p-1 w-fit">
         {[
           ["tests", "Tests"],
           ["seeds", `Seed accounts (${seeds.length})`],
@@ -249,10 +249,10 @@ export default function InboxLabClient({ seeds, tests, smtpLive }) {
                               style={{
                                 background:
                                   t.grade === "A" || t.grade === "B"
-                                    ? "#10b981"
+                                    ? "var(--color-success)"
                                     : t.grade === "C"
-                                      ? "#f59e0b"
-                                      : "#e11d48",
+                                      ? "var(--color-warning)"
+                                      : "var(--color-danger)",
                               }}
                             >
                               {t.grade}
@@ -328,7 +328,7 @@ export default function InboxLabClient({ seeds, tests, smtpLive }) {
                       <td className="text-right">
                         <button
                           onClick={() => removeSeed(s)}
-                          className="text-xs font-semibold text-muted hover:text-[#e11d48]"
+                          className="text-xs font-semibold text-muted hover:text-[var(--color-danger)]"
                         >
                           Remove
                         </button>
@@ -427,7 +427,7 @@ export default function InboxLabClient({ seeds, tests, smtpLive }) {
               onChange={(e) => setTestForm({ ...testForm, from_domain: e.target.value })}
             />
           </div>
-          <div className="rounded-xl bg-[#f6f6fb] px-4 py-3 text-xs leading-relaxed text-ink-soft">
+          <div className="rounded-xl bg-[var(--color-hover)] px-4 py-3 text-xs leading-relaxed text-ink-soft">
             {smtpLive ? (
               <>
                 <strong>Live SMTP:</strong> the message goes out through your
@@ -446,7 +446,7 @@ export default function InboxLabClient({ seeds, tests, smtpLive }) {
             {busy ? "Sending…" : "🚀 Send test"}
           </button>
           {!seeds.length && (
-            <p className="text-xs text-[#c47a08]">Add a seed account first (Seed accounts tab).</p>
+            <p className="text-xs text-[var(--color-warn-fg)]">Add a seed account first (Seed accounts tab).</p>
           )}
         </form>
       )}
@@ -454,10 +454,10 @@ export default function InboxLabClient({ seeds, tests, smtpLive }) {
       {/* ---------- report modal ---------- */}
       {reportOpen && report && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/40 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[var(--color-overlay)] p-4 backdrop-blur-[2px]"
           onMouseDown={(e) => e.target === e.currentTarget && setReportOpen(false)}
         >
-          <div className="fade-up my-8 w-full max-w-3xl rounded-2xl border border-line bg-white shadow-2xl">
+          <div className="fade-up my-8 w-full max-w-3xl rounded-2xl border border-line bg-surface shadow-2xl">
             <div className="flex items-start justify-between border-b border-line px-5 py-4">
               <div>
                 <h3 className="text-base font-bold tracking-tight">{report.name}</h3>
@@ -468,7 +468,7 @@ export default function InboxLabClient({ seeds, tests, smtpLive }) {
               </div>
               <button
                 onClick={() => setReportOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-[#f1f0f8]"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-[var(--color-hover)]"
                 aria-label="Close"
               >
                 ✕

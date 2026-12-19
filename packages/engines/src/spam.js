@@ -140,9 +140,28 @@ function composeRaw({ subject, html, text, from, to }) {
   ].join("\r\n");
 }
 
+/* Plain-text fallback: campaign callers only have HTML (text: ""), but the
+   heuristic rules match against c.text — derive it so content scoring works. */
+function htmlToText(html) {
+  return String(html)
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** Score one message. Never throws; always returns {engine, score, verdict, rules}. */
 export async function spamScore(msg = {}) {
   const wanted = (process.env.SPAM_ENGINE || "auto").toLowerCase();
+  // fill in plain text from HTML when the caller only has markup
+  if (!msg.text && msg.html && !msg.raw) {
+    msg = { ...msg, text: htmlToText(msg.html) };
+  }
   const raw = msg.raw || composeRaw(msg);
   const required = 5.0;
   let result = null;

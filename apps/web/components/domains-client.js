@@ -17,7 +17,7 @@ function CopyButton({ value, label }) {
   return (
     <button
       onClick={copy}
-      className="flex h-7 w-7 flex-none items-center justify-center rounded-lg text-muted hover:bg-[#f1f0f8] hover:text-ink"
+      className="flex h-7 w-7 flex-none items-center justify-center rounded-lg text-muted hover:bg-[var(--color-hover)] hover:text-ink"
       aria-label={`Copy ${label}`}
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-4 w-4">
@@ -61,9 +61,20 @@ export default function DomainsClient({ domains }) {
     setVerifyingId(d.id);
     try {
       const res = await fetch(`/api/domains/${d.id}/verify`, { method: "POST" });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Verification failed");
-      toast(`${d.domain} verified ✅`, "success");
+      const issues = data.report?.issues || [];
+      // Only claim success when the live DNS check actually passed.
+      if (data.status === "verified") {
+        toast(`${d.domain} verified ✅`, "success");
+      } else if (issues.length > 0) {
+        toast(
+          `Not verified yet — ${issues[0]}${issues.length > 1 ? ` (+${issues.length - 1} more)` : ""}`,
+          "error"
+        );
+      } else {
+        toast(`No DNS records found for ${d.domain} yet`, "error");
+      }
       router.refresh();
     } catch (e2) {
       toast(e2.message, "error");
@@ -118,7 +129,18 @@ export default function DomainsClient({ domains }) {
       <div className="space-y-5">
         {domains.map((d) => {
           const ok = d.status === "verified";
+          let report = null;
+          try {
+            report = d.report
+              ? typeof d.report === "string"
+                ? JSON.parse(d.report)
+                : d.report
+              : null;
+          } catch {
+            report = null;
+          }
           const records = [
+            { type: "MX", host: "@", value: `mail.${d.domain}`, label: "MX" },
             { type: "TXT", host: "@", value: d.spf, label: "SPF" },
             { type: "TXT", host: "melaj._domainkey", value: d.dkim, label: "DKIM" },
             { type: "TXT", host: "_dmarc", value: d.dmarc, label: "DMARC" },
@@ -132,7 +154,7 @@ export default function DomainsClient({ domains }) {
                     style={{
                       background: ok
                         ? "linear-gradient(135deg, var(--color-brand-from), var(--color-brand-to))"
-                        : "#c9c7d6",
+                        : "var(--color-line-strong)",
                     }}
                   >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5">
@@ -163,7 +185,7 @@ export default function DomainsClient({ domains }) {
                       {verifyingId === d.id ? "Checking DNS…" : "Verify now"}
                     </button>
                   )}
-                  <button onClick={() => remove(d)} className="btn btn-ghost text-[#e11d48]">
+                  <button onClick={() => remove(d)} className="btn btn-ghost text-[var(--color-danger)]">
                     Remove
                   </button>
                 </div>
@@ -211,9 +233,75 @@ export default function DomainsClient({ domains }) {
                   </table>
                 </div>
 
+                {report && (
+                  <div className="mt-4 rounded-xl border border-line p-4">
+                    <div className="mb-2.5 flex items-center justify-between gap-2">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                        Last live check
+                        {d.checked_at ? ` · ${formatDate(d.checked_at)}` : ""}
+                      </p>
+                      <span
+                        className={`badge ${
+                          report.score >= 80
+                            ? "badge-green"
+                            : report.score >= 50
+                              ? "badge-amber"
+                              : "badge-red"
+                        }`}
+                      >
+                        Score {report.score}/100
+                      </span>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {[
+                        ["MX", !!report.mx?.ok],
+                        ["SPF", !!report.spf?.found],
+                        ["DKIM", (report.dkim?.selectors || []).length > 0],
+                        ["DMARC", !!report.dmarc?.found],
+                      ].map(([label, good]) => (
+                        <div
+                          key={label}
+                          className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs"
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 flex-none rounded-full ${
+                              good
+                                ? "bg-[var(--color-pass-fg)]"
+                                : "bg-[var(--color-fail-fg)]"
+                            }`}
+                          />
+                          <span className="font-bold text-ink">{label}</span>
+                          <span className="text-muted">
+                            {good ? "found" : "missing"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    {report.issues?.length > 0 && (
+                      <ul className="mt-2.5 space-y-1">
+                        {report.issues.map((issue) => (
+                          <li
+                            key={issue}
+                            className="flex gap-2 text-xs text-[var(--color-fail-fg)]"
+                          >
+                            <span aria-hidden="true">•</span>
+                            <span>{issue}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+                {!report && !ok && (
+                  <p className="mt-3 text-xs text-muted">
+                    Press &ldquo;Verify now&rdquo; to run a live DNS check of
+                    these records.
+                  </p>
+                )}
+
                 {ok && (
-                  <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-[#e7f9f1] px-4 py-3 text-[13px] font-semibold text-[#0b9a68]">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#10b981] text-[11px] text-white">
+                  <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-[var(--color-pass-bg)] px-4 py-3 text-[13px] font-semibold text-[var(--color-pass-fg)]">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-success)] text-[11px] text-white">
                       ✓
                     </span>
                     {d.domain} is authenticated — mail from this domain will

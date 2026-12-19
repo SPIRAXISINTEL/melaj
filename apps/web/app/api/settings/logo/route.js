@@ -53,7 +53,10 @@ export async function POST(request) {
       const dir = path.join(process.cwd(), "public", "uploads");
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, name), bytes);
-      logoPath = `/uploads/${name}`;
+      // Serve through /api/file on every platform: Next does not reliably
+      // serve public/ files added AFTER build, while the file route reads
+      // public/uploads from disk directly (and R2 when the binding exists).
+      logoPath = `/api/file/uploads/${name}`;
     } catch (e) {
       return NextResponse.json(
         {

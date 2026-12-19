@@ -180,8 +180,8 @@ export default function SettingsForm({ settings, user, brands, accents }) {
               onClick={() => switchBrand(b.id)}
               className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition ${
                 b.id === settings.id
-                  ? "border-transparent bg-[#faf7ff]"
-                  : "border-line hover:border-[#dcd9ee]"
+                  ? "border-transparent bg-[var(--color-active)]"
+                  : "border-line hover:border-[var(--color-line-strong)]"
               }`}
               style={
                 b.id === settings.id
@@ -189,7 +189,7 @@ export default function SettingsForm({ settings, user, brands, accents }) {
                   : undefined
               }
             >
-              <span className="flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-line">
+              <span className="flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-xl bg-surface ring-1 ring-line">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={b.logo_path} alt="" className="h-full w-full object-cover" />
               </span>
@@ -237,7 +237,7 @@ export default function SettingsForm({ settings, user, brands, accents }) {
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-5">
             <div className="text-center">
-              <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-white ring-1 ring-line shadow-sm">
+              <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-surface ring-1 ring-line shadow-sm">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={brand.logo_path}
@@ -303,11 +303,11 @@ export default function SettingsForm({ settings, user, brands, accents }) {
                   className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${
                     brand.accent === key
                       ? "border-transparent"
-                      : "border-line bg-white text-ink-soft hover:border-[#dcd9ee]"
+                      : "border-line bg-surface text-ink-soft hover:border-[var(--color-line-strong)]"
                   }`}
                   style={
                     brand.accent === key
-                      ? { boxShadow: "inset 0 0 0 2px var(--color-brand)", background: "#faf7ff" }
+                      ? { boxShadow: "inset 0 0 0 2px var(--color-brand)", background: "var(--color-active)" }
                       : undefined
                   }
                 >

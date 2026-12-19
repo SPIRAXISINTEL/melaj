@@ -15,10 +15,10 @@ const STATUS_META = {
 
 function CheckChip({ c }) {
   const color =
-    c.state === "pass" ? "text-[#0b9a68] bg-[#e7f9f1]"
-    : c.state === "fail" ? "text-[#d01e45] bg-[#ffeef2]"
-    : c.state === "warn" ? "text-[#c47a08] bg-[#fef3e2]"
-    : "text-muted bg-[#f1f0f7]";
+    c.state === "pass" ? "text-[var(--color-pass-fg)] bg-[var(--color-pass-bg)]"
+    : c.state === "fail" ? "text-[var(--color-fail-fg)] bg-[var(--color-fail-bg)]"
+    : c.state === "warn" ? "text-[var(--color-warn-fg)] bg-[var(--color-warn-bg)]"
+    : "text-muted bg-[var(--color-hover)]";
   return (
     <span title={c.detail || c.label} className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${color}`}>
       {c.label}
@@ -148,7 +148,7 @@ export default function VerifyRunner({ lists, campaigns, initialRuns }) {
       <div className="space-y-5 lg:sticky lg:top-24 lg:self-start">
         <section className="card card-pad">
           <h2 className="section-title mb-3">Start a verification</h2>
-          <div className="mb-3 flex gap-1 rounded-full border border-line bg-[#fbfbfe] p-1">
+          <div className="mb-3 flex gap-1 rounded-full border border-line bg-[var(--color-hover)] p-1">
             {[
               ["paste", "Paste"],
               ["list", "List"],
@@ -227,7 +227,7 @@ export default function VerifyRunner({ lists, campaigns, initialRuns }) {
 
             <div className="mt-3.5 grid grid-cols-2 gap-2 text-center">
               {["deliverable", "risky", "invalid", "unknown"].map((k) => (
-                <div key={k} className="rounded-xl bg-[#f6f6fb] px-2 py-2">
+                <div key={k} className="rounded-xl bg-[var(--color-hover)] px-2 py-2">
                   <p className="text-lg font-bold tabular-nums text-ink">
                     {counts[k] || (run.status === "done" ? run[k] : 0)}
                   </p>
@@ -270,7 +270,7 @@ export default function VerifyRunner({ lists, campaigns, initialRuns }) {
                     key={f}
                     onClick={() => setFilter(f)}
                     className={`rounded-full px-3 py-1.5 text-xs font-bold capitalize transition ${
-                      filter === f ? "text-white" : "border border-line bg-white text-ink-soft hover:border-[#dcd9ee]"
+                      filter === f ? "text-white" : "border border-line bg-surface text-ink-soft hover:border-[var(--color-line-strong)]"
                     }`}
                     style={
                       filter === f
@@ -313,10 +313,10 @@ export default function VerifyRunner({ lists, campaigns, initialRuns }) {
                                   width: `${Math.max(3, r.score)}%`,
                                   background:
                                     r.score >= 80
-                                      ? "#10b981"
+                                      ? "var(--color-success)"
                                       : r.score >= 50
-                                        ? "#f59e0b"
-                                        : "#e11d48",
+                                        ? "var(--color-warning)"
+                                        : "var(--color-danger)",
                                 }}
                               />
                             </div>
@@ -335,10 +335,10 @@ export default function VerifyRunner({ lists, campaigns, initialRuns }) {
                             <span
                               className={
                                 r.spam_verdict === "spam"
-                                  ? "text-[#d01e45]"
+                                  ? "text-[var(--color-fail-fg)]"
                                   : r.spam_verdict === "suspicious"
-                                    ? "text-[#c47a08]"
-                                    : "text-[#0b9a68]"
+                                    ? "text-[var(--color-warn-fg)]"
+                                    : "text-[var(--color-pass-fg)]"
                               }
                             >
                               {r.spam_score} · {r.spam_verdict}

@@ -25,7 +25,7 @@ export default function KpiCard({
             className="flex h-9 w-9 flex-none items-center justify-center rounded-xl"
             style={{
               background:
-                "color-mix(in srgb, var(--color-brand) 11%, #fff)",
+                "color-mix(in srgb, var(--color-brand) 11%, var(--color-surface))",
               color: "var(--color-brand)",
             }}
           >
