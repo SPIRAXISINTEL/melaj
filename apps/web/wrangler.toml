@@ -28,8 +28,8 @@ binding = "ASSETS"
 # ---- D1 database (Cloudflare's SQLite) ----
 [[d1_databases]]
 binding = "DB"
-database_name = "melaj-db"
-database_id = "REPLACE_WITH_YOUR_D1_ID"
+database_name = "melaj"
+database_id = "e6331155-19be-4afc-a3f9-cc52ec7c65a5"
 
 [vars]
 DB_DRIVER = "d1"
